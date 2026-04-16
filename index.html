@@ -1,0 +1,1825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WolfStation: Pokémon RPG Lesson</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=VT323&family=Rajdhani:wght@500;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        pokeRed: '#EE1515',
+                        pokeBlue: '#3B4CCA',
+                        pokeYellow: '#FFCB05',
+                        gbBackground: '#1a202c',
+                        gbBorder: '#2d3748',
+                        gbGlass: 'rgba(15, 20, 30, 0.75)'
+                    },
+                    fontFamily: {
+                        retro: ['VT323', 'monospace'],
+                        main: ['Rajdhani', 'sans-serif']
+                    },
+                    boxShadow: {
+                        'gb': '8px 8px 0px rgba(0,0,0,0.5)',
+                        'glow': '0 0 20px rgba(255, 203, 5, 0.6)'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Base Theme: Dark Premium Nebula Background */
+        html, body {
+            width: 100%;
+            height: 100%;
+            background-color: #0f172a; 
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #020617 100%);
+            background-size: 400% 400%;
+            animation: gradientBG 20s ease infinite;
+            color: #f8fafc;
+            font-family: 'Rajdhani', sans-serif;
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Particles Layer */
+        .particles {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none;
+            background-image: radial-gradient(rgba(255,255,255,0.15) 2px, transparent 2px);
+            background-size: 60px 60px;
+            animation: moveClouds 90s linear infinite;
+        }
+        @keyframes moveClouds { from { background-position: 0 0; } to { background-position: 1000px 500px; } }
+
+        /* Game Boy Glassmorphism Panel - Dark Premium */
+        .gb-panel {
+            background: var(--tw-colors-gbGlass);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 4px solid var(--tw-colors-gbBorder);
+            border-radius: 16px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5), inset 0 0 0 2px rgba(255,255,255,0.05);
+            color: #f8fafc;
+        }
+
+        .gb-dialog {
+            background: #111827;
+            border: 4px solid var(--tw-colors-gbBorder);
+            border-radius: 12px;
+            font-family: 'VT323', monospace;
+            font-size: 2.2rem;
+            padding: 1.5rem;
+            position: relative;
+            line-height: 1.3;
+            color: #f8fafc;
+            box-shadow: inset 0 0 15px rgba(0,0,0,0.8);
+        }
+        .gb-dialog::after {
+            content: '▼';
+            position: absolute;
+            bottom: 10px;
+            right: 15px;
+            color: var(--tw-colors-pokeRed);
+            animation: bounce 1s infinite;
+        }
+
+        /* Buttons - Dark Theme */
+        .btn-retro {
+            background: #1f2937;
+            border: 4px solid var(--tw-colors-gbBorder);
+            border-radius: 8px;
+            font-family: 'VT323', monospace;
+            font-size: 1.8rem;
+            color: #f8fafc;
+            text-transform: uppercase;
+            transition: all 0.2s;
+            cursor: pointer;
+            padding: 0.5rem 1.5rem;
+            box-shadow: 4px 4px 0px rgba(0,0,0,0.4);
+        }
+        .btn-retro:hover:not(:disabled) {
+            background: #374151;
+            transform: translate(-2px, -2px);
+            box-shadow: 6px 6px 0px rgba(0,0,0,0.5);
+            border-color: #4b5563;
+        }
+        .btn-retro:active:not(:disabled) {
+            transform: translate(2px, 2px);
+            box-shadow: 0px 0px 0px rgba(0,0,0,0.4);
+        }
+        .btn-retro:disabled { opacity: 0.5; filter: grayscale(1); cursor: not-allowed; box-shadow: none; }
+        
+        .btn-primary { background: var(--tw-colors-pokeRed); color: white; border-color: #8b0000; }
+        .btn-primary:hover:not(:disabled) { background: #ff3333; color: white; border-color: #b30000; }
+
+        /* Screens Container */
+        .screen-container {
+            position: absolute; top: 5.5rem; bottom: 0; left: 0; right: 0;
+            overflow-y: auto; overflow-x: hidden; z-index: 10;
+        }
+        .screen-container::-webkit-scrollbar { width: 8px; }
+        .screen-container::-webkit-scrollbar-track { background: rgba(0,0,0,0.3); }
+        .screen-container::-webkit-scrollbar-thumb { background: var(--tw-colors-gbBorder); border-radius: 4px; }
+
+        .screen {
+            display: none; flex-direction: column; justify-content: center; align-items: center;
+            min-height: 100%; width: 100%; padding: 2rem 1rem;
+        }
+        .screen.active { display: flex; animation: slideIn 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+
+        @keyframes slideIn { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(5px); } }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+
+        .anim-shake { animation: shake 0.4s ease-in-out; }
+        .anim-tackle { animation: tackle 0.3s ease-in-out; }
+        .anim-tackle-enemy { animation: tackleEnemy 0.3s ease-in-out; }
+        
+        @keyframes tackle { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(30px, -30px); } }
+        @keyframes tackleEnemy { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-30px, 30px); } }
+        .anim-flash { animation: flashRed 0.4s 2; }
+        @keyframes flashRed { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(0.5) sepia(1) hue-rotate(-50deg) saturate(5); } }
+
+        /* HUD */
+        .hud-pokeball { transition: all 0.3s; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.8)); }
+        .hud-pokeball.fainted { filter: grayscale(1) opacity(0.3); transform: scale(0.9); }
+
+        /* Battle UI */
+        .battle-container {
+            width: 100%; max-width: 900px; height: 60vh; min-height: 500px;
+            background: url('https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/environments/grass/day.png') center bottom / cover no-repeat;
+            background-color: #2d452b; 
+            background-blend-mode: overlay;
+            border: 8px solid var(--tw-colors-gbBorder); border-radius: 12px;
+            position: relative; overflow: hidden; image-rendering: pixelated;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.6); margin: 0 auto;
+        }
+        
+        .battle-hud {
+            background: rgba(17, 24, 39, 0.9); border: 4px solid var(--tw-colors-gbBorder);
+            padding: 10px 15px; position: absolute; z-index: 10; border-radius: 8px;
+            box-shadow: 4px 4px 0 rgba(0,0,0,0.5); color: white;
+        }
+        .enemy-hud { top: 20px; left: 20px; width: 250px; border-top-left-radius: 0; }
+        .player-hud { bottom: 35%; right: 20px; width: 260px; border-bottom-right-radius: 0; }
+        
+        .hp-bar-bg { width: 100%; height: 12px; background: #374151; border: 2px solid #111; border-radius: 4px; margin-top: 8px; overflow: hidden; }
+        .hp-bar-fill { height: 100%; background: #10b981; width: 100%; transition: width 0.5s; }
+        
+        .battle-sprite { position: absolute; filter: drop-shadow(0 10px 5px rgba(0,0,0,0.6)); object-fit: contain; z-index: 25; image-rendering: pixelated;}
+        .sprite-enemy { width: 220px; height: 220px; top: 5%; right: 10%; animation: float 3s ease-in-out infinite; transition: all 0.5s;}
+        .sprite-player { width: 260px; height: 260px; bottom: max(30%, 160px); left: 5%; transform: scale(1); transition: all 0.5s ease;} 
+
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+        .battle-menu-area {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 30%; min-height: 160px;
+            background: #111827; border-top: 6px solid var(--tw-colors-gbBorder);
+            display: flex; z-index: 20; color: #f8fafc;
+        }
+        .battle-msg { flex: 1; padding: 20px; font-family: 'VT323', monospace; font-size: 2.2rem; border-right: 6px solid var(--tw-colors-gbBorder); display: flex; align-items: center; }
+        .battle-opts { width: 40%; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 15px; background: #1f2937; }
+        .b-opt { font-family: 'VT323', monospace; font-size: 2rem; cursor: pointer; padding: 5px; text-transform: uppercase; color: white;}
+        .b-opt:hover { background: #374151; border-radius: 4px; }
+        .b-opt::before { content: '▶'; opacity: 0; margin-right: 8px; color: var(--tw-colors-pokeRed); }
+        .b-opt:hover::before { opacity: 1; }
+
+        /* Grammar Challenge Options */
+        .grammar-btn {
+            background: #1f2937; border: 4px solid var(--tw-colors-gbBorder); color: #f8fafc;
+            font-family: 'Rajdhani', sans-serif; font-size: 1.5rem; font-weight: bold;
+            padding: 12px 20px; border-radius: 8px; cursor: pointer; transition: all 0.2s;
+            text-align: left; width: 100%; display: block; margin-bottom: 10px;
+        }
+        .grammar-btn:hover { background: #374151; border-color: var(--tw-colors-pokeBlue); transform: translateX(5px); }
+        .grammar-correct { background: #064e3b !important; border-color: #10b981 !important; color: white !important;}
+        .grammar-wrong { background: #7f1d1d !important; border-color: #ef4444 !important; color: white !important;}
+
+        /* Starter Card */
+        .starter-card { cursor: pointer; transition: all 0.3s; border: 4px solid var(--tw-colors-gbBorder); background: #1f2937; border-radius: 12px;}
+        .starter-card:hover { transform: translateY(-10px); border-color: var(--tw-colors-pokeYellow); background: #374151; box-shadow: 0 10px 20px rgba(0,0,0,0.5);}
+        .starter-card.selected { border-color: var(--tw-colors-pokeBlue); background: rgba(59, 76, 202, 0.2); box-shadow: 0 0 20px rgba(59, 76, 202, 0.4);}
+
+        /* Catching Animation */
+        .throw-ball { position: absolute; bottom: -50px; left: 50%; width: 50px; height: 50px; z-index: 50; opacity: 0; pointer-events: none;}
+        .anim-throw { animation: throwAction 1.5s forwards ease-out; }
+        @keyframes throwAction {
+            0% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+            50% { opacity: 1; transform: translate(-50%, -300px) scale(1.5) rotate(180deg); }
+            100% { opacity: 1; transform: translate(calc(-50% + 150px), -400px) scale(0.8) rotate(360deg); }
+        }
+
+        /* MISTAKE WORD */
+        .mistake-word { cursor: pointer; transition: all 0.2s; border-bottom: 2px dashed #9ca3af; }
+        .mistake-word:hover { border-color: #FFCB05; color: #FFCB05; }
+
+        /* Modals/Overlays */
+        #pokedex-overlay, #dm-tools-panel {
+            opacity: 0; pointer-events: none; transition: all 0.3s ease;
+        }
+        #pokedex-overlay.active, #dm-tools-panel.active { opacity: 1; pointer-events: auto; }
+        .hidden-nav { opacity: 0.3; pointer-events: none; filter: grayscale(1); }
+
+    </style>
+</head>
+<body class="h-screen w-screen bg-slate-900 overflow-hidden">
+
+    <div class="particles"></div>
+
+    <div class="fixed top-0 left-0 w-full h-22 gb-panel !rounded-none !border-t-0 !border-l-0 !border-r-0 !border-b-[4px] z-50 flex items-center justify-between px-4 md:px-8 bg-[#0f172a]/95">
+        
+        <div class="flex items-center gap-2 bg-gray-900 px-4 py-2 rounded-full border-2 border-gray-700 shadow-inner">
+            <img id="hp-1" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png" class="w-8 h-8 hud-pokeball" alt="HP">
+            <img id="hp-2" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png" class="w-8 h-8 hud-pokeball" alt="HP">
+            <img id="hp-3" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png" class="w-8 h-8 hud-pokeball" alt="HP">
+        </div>
+
+        <div class="flex items-center gap-4">
+            <div class="w-14 h-14 bg-gray-800 border-2 border-pokeYellow rounded-full flex items-center justify-center overflow-hidden shadow-glow">
+                <img id="hud-starter-icon" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png" class="w-full h-full object-contain hidden" alt="Starter">
+                <i id="hud-user-icon" class="fas fa-user text-3xl text-gray-500"></i>
+            </div>
+            <div class="flex flex-col">
+                <span id="hud-player-name" class="font-retro text-3xl md:text-4xl leading-none text-white tracking-widest uppercase drop-shadow-md">TRAINER</span>
+            </div>
+        </div>
+
+        <div class="hidden lg:flex items-center gap-3 bg-gray-900 px-6 py-2 rounded-full border-2 border-gray-700 shadow-inner">
+            <i id="badge-1" class="fas fa-medal text-gray-600 text-3xl transition-all duration-500"></i>
+            <i id="badge-2" class="fas fa-medal text-gray-600 text-3xl transition-all duration-500"></i>
+            <i id="badge-3" class="fas fa-medal text-gray-600 text-3xl transition-all duration-500"></i>
+            <i id="badge-4" class="fas fa-medal text-gray-600 text-3xl transition-all duration-500"></i>
+            <i id="badge-5" class="fas fa-medal text-gray-600 text-3xl transition-all duration-500"></i>
+            <i id="badge-6" class="fas fa-medal text-gray-600 text-3xl transition-all duration-500"></i>
+        </div>
+
+        <div class="flex items-center gap-3 bg-[#1e1b4b] px-4 py-2 rounded-xl border-2 border-pokeBlue text-white shadow-md">
+            <i class="fas fa-star text-pokeYellow"></i>
+            <span id="hud-exp" class="font-retro text-3xl leading-none tracking-widest">0 EXP</span>
+            <button onclick="toggleFullScreen()" class="text-white hover:text-pokeYellow transition text-2xl ml-2"><i id="fs-icon" class="fas fa-expand"></i></button>
+        </div>
+    </div>
+
+    <div class="fixed bottom-6 left-6 z-50">
+        <div id="dm-tools-panel" class="absolute bottom-20 left-0 gb-panel p-6 w-80 mb-2 transform scale-95 origin-bottom-left bg-[#111827]">
+            <h3 class="font-retro text-pokeRed text-3xl mb-4 border-b-2 border-gray-700 pb-2 text-center">PROFESSOR'S PC</h3>
+            
+            <div class="bg-gray-900 border-2 border-gray-700 p-3 rounded mb-4 flex justify-between items-center shadow-inner">
+                <span id="timer-display" class="font-retro text-4xl text-pokeYellow">00:00</span>
+                <div class="flex gap-3">
+                    <button onclick="startTimer()" class="text-green-500 hover:scale-110 transition-transform"><i class="fas fa-play text-xl"></i></button>
+                    <button onclick="stopTimer()" class="text-red-500 hover:scale-110 transition-transform"><i class="fas fa-pause text-xl"></i></button>
+                    <button onclick="resetTimer()" class="text-gray-400 hover:scale-110 transition-transform"><i class="fas fa-redo text-xl"></i></button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 mb-4">
+                <button onclick="addExp(50)" class="btn-retro !text-xl !p-2 !bg-gray-800 hover:!bg-gray-700">+50 EXP</button>
+                <button onclick="addExp(100)" class="btn-retro !text-xl !p-2 !bg-gray-800 hover:!bg-gray-700">+100 EXP</button>
+            </div>
+            
+            <button onclick="damagePlayer()" class="btn-retro btn-primary w-full !text-xl flex items-center justify-center gap-2 shadow-lg">
+                <i class="fas fa-bolt"></i> FAINT POKÉMON
+            </button>
+        </div>
+        <button onclick="document.getElementById('dm-tools-panel').classList.toggle('active')" class="w-16 h-16 rounded-full bg-gray-900 border-2 border-pokeRed text-pokeRed flex items-center justify-center text-3xl shadow-[0_0_15px_rgba(238,21,21,0.5)] hover:scale-110 transition-transform">
+            <i class="fas fa-laptop-code"></i>
+        </button>
+    </div>
+
+    <div id="pokedex-overlay" class="fixed inset-0 bg-black/90 flex items-center justify-center z-[9999] p-4 md:p-10 backdrop-blur-sm">
+        <div class="w-full max-w-4xl h-full max-h-[80vh] bg-red-800 border-4 border-red-950 rounded-2xl flex flex-col relative shadow-2xl overflow-hidden">
+            <button onclick="document.getElementById('pokedex-overlay').classList.remove('active')" class="absolute top-4 right-4 w-12 h-12 bg-gray-900 text-white rounded-full border-2 border-gray-950 text-2xl flex items-center justify-center hover:bg-gray-800 z-10 transition-colors">
+                <i class="fas fa-times"></i>
+            </button>
+            
+            <div class="bg-red-900 p-4 border-b-4 border-red-950 flex items-center gap-4 shadow-md">
+                <div class="w-16 h-16 rounded-full bg-blue-400 border-4 border-gray-200 shadow-[inset_0_0_15px_rgba(0,0,0,0.8)] flex items-center justify-center">
+                    <div class="w-4 h-4 bg-white rounded-full opacity-50 absolute top-6 left-8"></div>
+                </div>
+                <div class="flex gap-2">
+                    <div class="w-4 h-4 rounded-full bg-red-500 border-2 border-gray-900"></div>
+                    <div class="w-4 h-4 rounded-full bg-yellow-400 border-2 border-gray-900"></div>
+                    <div class="w-4 h-4 rounded-full bg-green-500 border-2 border-gray-900"></div>
+                </div>
+                <h2 class="font-retro text-4xl text-white ml-auto mr-12 tracking-widest drop-shadow-md">POKÉDEX DATABANK</h2>
+            </div>
+            
+            <div class="flex-1 bg-gray-900 m-6 rounded-xl border-4 border-gray-700 p-6 overflow-y-auto shadow-inner">
+                <h3 class="font-main text-2xl font-bold text-pokeYellow border-b-2 border-gray-700 pb-2 mb-4">REGISTERED POKÉMON</h3>
+                <div id="pokedex-grid" class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <p class="col-span-full text-center text-gray-500 font-retro text-2xl mt-10">No Pokémon caught yet.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <button onclick="document.getElementById('pokedex-overlay').classList.add('active')" class="fixed bottom-6 right-6 w-16 h-16 rounded-full bg-gray-900 border-2 border-pokeBlue text-pokeBlue flex items-center justify-center text-3xl shadow-[0_0_15px_rgba(59,76,202,0.5)] hover:scale-110 transition-transform z-50">
+        <i class="fas fa-tablet-alt"></i>
+    </button>
+
+    <div id="screen-container" class="screen-container">
+
+        <div id="page-1" class="screen active">
+            <div class="gb-panel w-full max-w-4xl p-8 md:p-12 bg-[#111827]/90">
+                <h1 class="font-retro text-5xl text-pokeBlue text-center mb-8 border-b-2 border-gray-700 pb-4"><i class="fas fa-clipboard-check"></i> PROFESSOR'S GUIDE</h1>
+                <div class="grid md:grid-cols-2 gap-8 font-main text-xl font-bold text-gray-300">
+                    <div>
+                        <h3 class="font-retro text-3xl text-pokeRed mb-4">THE MISSION</h3>
+                        <p class="mb-4">Level A1. The student is a new Pokémon Trainer. Give them mouse control to choose their Starter, practice grammar, and battle.</p>
+                        <p><i class="fas fa-book-open text-pokeBlue"></i> <strong class="text-white">Grammar Focus:</strong> Present Continuous (am/is/are + ing).</p>
+                    </div>
+                    <div class="bg-gray-800 p-6 rounded-xl border-2 border-gray-700 shadow-inner">
+                        <h3 class="font-retro text-3xl text-green-400 mb-4">MECHANICS</h3>
+                        <ul class="list-disc pl-5 space-y-2">
+                            <li><strong class="text-white">Roleplay:</strong> Ask questions to increase Speaking Time.</li>
+                            <li><strong class="text-white">Epic Scale:</strong> Progress from Lv 5 to Lv 100 vs the Elite 4!</li>
+                            <li><strong class="text-white">Mega Evolution:</strong> The starter will reach its Mega Form before the end!</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="mt-10 text-right">
+                    <button onclick="nextPage()" class="btn-retro btn-primary !text-2xl shadow-glow">START SIMULATION <i class="fas fa-play ml-2"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-2" class="screen">
+            <div class="text-center w-full max-w-5xl">
+                <h3 class="font-retro text-3xl text-pokeYellow bg-gray-900/80 inline-block px-6 py-2 border-2 border-gray-700 rounded mb-6 shadow-lg backdrop-blur-sm">WOLFSTATION PRESENTS</h3>
+                <h1 class="font-retro text-[6rem] md:text-[9rem] text-pokeYellow font-bold leading-none tracking-widest drop-shadow-[0_0_30px_rgba(255,203,5,0.4)] mb-2" style="-webkit-text-stroke: 3px #3B4CCA;">POKÉMON</h1>
+                <h2 class="font-main text-5xl md:text-6xl text-white font-black mb-12 drop-shadow-[0_5px_15px_rgba(0,0,0,0.8)]" style="-webkit-text-stroke: 1px #111;">WINDS & WAVES</h2>
+                
+                <div class="flex justify-center gap-4 mb-16">
+                    <span class="gb-panel !border-2 !border-gray-600 !bg-gray-900/60 px-6 py-2 text-xl font-main font-bold shadow-lg"><i class="fas fa-signal text-green-400"></i> LEVEL A1</span>
+                    <span class="gb-panel !border-2 !border-gray-600 !bg-gray-900/60 px-6 py-2 text-xl font-main font-bold shadow-lg"><i class="fas fa-language text-blue-400"></i> Present Continuous</span>
+                </div>
+                <button onclick="nextPage()" class="btn-retro btn-primary !text-4xl !px-12 !py-4 animate-pulse shadow-[0_0_25px_rgba(238,21,21,0.8)] border-red-900">PRESS START</button>
+            </div>
+        </div>
+
+        <div id="page-3" class="screen">
+            <div class="w-full max-w-4xl flex flex-col items-center">
+                <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/133.png" class="w-56 h-56 object-contain mb-8 animate-bounce drop-shadow-[0_10px_20px_rgba(0,0,0,0.8)]" alt="Eevee">
+                <div class="gb-dialog w-full text-center mb-8 shadow-2xl">
+                    "Hello there! Welcome to the world of Pokémon! My name is Oak. People call me the Pokémon Professor!"
+                </div>
+                <div class="flex gap-4">
+                    <button onclick="prevPage()" class="btn-retro">BACK</button>
+                    <button onclick="nextPage()" class="btn-retro btn-primary">NEXT</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-4" class="screen">
+            <div class="w-full max-w-4xl flex flex-col items-center">
+                <div class="gb-panel p-8 w-full max-w-lg mb-8 text-center bg-gray-900/80">
+                    <h2 class="font-retro text-4xl mb-6 text-pokeYellow drop-shadow-md">WHAT IS YOUR NAME?</h2>
+                    <input type="text" id="player-name-input" class="w-full text-center font-retro text-4xl p-4 bg-gray-800 text-white border-2 border-gray-600 rounded-xl focus:border-pokeBlue focus:outline-none uppercase shadow-inner" placeholder="ENTER NAME">
+                </div>
+                <div class="gb-dialog w-full text-center mb-4 shadow-2xl">
+                    "Welcome to the Winds & Waves region! So your name is... tell me!"
+                </div>
+                <div class="bg-blue-900/30 border-l-4 border-pokeBlue p-3 mb-8 text-left w-full max-w-lg mx-auto rounded-r-lg shadow-md">
+                    <p class="font-retro text-lg text-blue-300 mb-1 uppercase tracking-widest"><i class="fas fa-comment-dots"></i> Speaking Starter</p>
+                    <p class="font-main text-2xl text-white italic">"Hello, Professor! My name is <span class="text-pokeYellow border-b-2 border-dashed border-pokeYellow">________</span>."</p>
+                </div>
+                <div class="flex gap-4">
+                    <button onclick="prevPage()" class="btn-retro">BACK</button>
+                    <button onclick="confirmName()" class="btn-retro btn-primary">CONFIRM</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-5" class="screen">
+            <div class="w-full max-w-6xl">
+                <div class="gb-dialog text-center mb-8 shadow-2xl">
+                    "Choose your first Pokémon partner!"
+                </div>
+                
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-6 px-4 mb-10">
+                    <div class="p-6 flex flex-col items-center starter-card" onclick="selectStarter('Bulbasaur', 1)">
+                        <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/1.png" class="w-32 h-32 object-contain mb-4 filter drop-shadow-[0_10px_10px_rgba(0,0,0,0.6)]" alt="Bulbasaur">
+                        <h3 class="font-retro text-3xl uppercase text-white">Bulbasaur</h3>
+                        <span class="bg-green-600 text-white font-main font-bold px-4 py-1 rounded mt-2 shadow">GRASS</span>
+                    </div>
+                    <div class="p-6 flex flex-col items-center starter-card" onclick="selectStarter('Charmander', 4)">
+                        <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/4.png" class="w-32 h-32 object-contain mb-4 filter drop-shadow-[0_10px_10px_rgba(0,0,0,0.6)]" alt="Charmander">
+                        <h3 class="font-retro text-3xl uppercase text-white">Charmander</h3>
+                        <span class="bg-red-600 text-white font-main font-bold px-4 py-1 rounded mt-2 shadow">FIRE</span>
+                    </div>
+                    <div class="p-6 flex flex-col items-center starter-card" onclick="selectStarter('Squirtle', 7)">
+                        <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/7.png" class="w-32 h-32 object-contain mb-4 filter drop-shadow-[0_10px_10px_rgba(0,0,0,0.6)]" alt="Squirtle">
+                        <h3 class="font-retro text-3xl uppercase text-white">Squirtle</h3>
+                        <span class="bg-blue-600 text-white font-main font-bold px-4 py-1 rounded mt-2 shadow">WATER</span>
+                    </div>
+                    <div class="p-6 flex flex-col items-center starter-card" onclick="selectStarter('Pikachu', 25)">
+                        <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png" class="w-32 h-32 object-contain mb-4 filter drop-shadow-[0_10px_10px_rgba(0,0,0,0.6)]" alt="Pikachu">
+                        <h3 class="font-retro text-3xl uppercase text-white">Pikachu</h3>
+                        <span class="bg-yellow-500 text-gray-900 font-main font-bold px-4 py-1 rounded mt-2 shadow">ELECTRIC</span>
+                    </div>
+                </div>
+
+                <div class="flex justify-center gap-4">
+                    <button onclick="prevPage()" class="btn-retro">BACK</button>
+                    <button id="btn-confirm-starter" onclick="confirmStarter()" class="btn-retro btn-primary hidden-nav shadow-glow">I CHOOSE YOU!</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-6" class="screen">
+            <div class="gb-panel w-full max-w-4xl p-10 text-center bg-[#111827]/90">
+                <i class="fas fa-heart text-6xl text-pink-500 mb-6 drop-shadow-md"></i>
+                <h3 class="font-retro text-3xl text-pokeRed mb-6 drop-shadow-md">A NEW FRIEND</h3>
+                <h2 class="font-main font-bold text-5xl text-white mb-8">You chose a great partner!</h2>
+                <div class="bg-gray-800 border-2 border-gray-600 p-6 rounded-xl inline-block mb-4 shadow-inner w-full max-w-2xl">
+                    <p class="font-main text-3xl text-gray-300 font-bold">Look at your Pokémon. What <span class="text-pokeYellow">is it doing</span>?</p>
+                </div>
+                <div class="bg-blue-900/30 border-l-4 border-pokeBlue p-4 mb-8 text-left w-full max-w-2xl mx-auto rounded-r-lg shadow-md">
+                    <p class="font-retro text-xl text-blue-300 mb-1 uppercase tracking-widest"><i class="fas fa-comment-dots"></i> Speaking Starter</p>
+                    <p class="font-main text-3xl text-white italic">"My Pokémon is <span class="text-pokeYellow border-b-2 border-dashed border-pokeYellow">________</span>ing right now."</p>
+                </div>
+                <div class="flex justify-center gap-4">
+                    <button onclick="prevPage()" class="btn-retro">BACK</button>
+                    <button onclick="nextPage()" class="btn-retro btn-primary">NEXT</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-7" class="screen">
+            <div class="gb-panel w-full max-w-4xl p-10 text-center bg-[#111827]/90">
+                <h3 class="font-retro text-3xl text-pokeBlue mb-6 drop-shadow-md">TRAINER CHAT 01</h3>
+                <h2 class="font-main font-bold text-5xl text-white mb-8">What is your <span class="text-pokeYellow">favorite animal</span>?</h2>
+                <div class="bg-gray-800 border-2 border-gray-600 p-6 rounded-xl inline-block mb-4 shadow-inner w-full max-w-2xl">
+                    <p class="font-main text-3xl text-gray-300 font-bold">Tell your teacher! Dogs? Cats? Birds?</p>
+                </div>
+                <div class="bg-blue-900/30 border-l-4 border-pokeBlue p-4 mb-8 text-left w-full max-w-2xl mx-auto rounded-r-lg shadow-md">
+                    <p class="font-retro text-xl text-blue-300 mb-1 uppercase tracking-widest"><i class="fas fa-comment-dots"></i> Speaking Starter</p>
+                    <p class="font-main text-3xl text-white italic">"My favorite animal is a <span class="text-pokeYellow border-b-2 border-dashed border-pokeYellow">________</span>."</p>
+                </div>
+                <div class="flex justify-center gap-4">
+                    <button onclick="prevPage()" class="btn-retro">BACK</button>
+                    <button onclick="nextPage()" class="btn-retro btn-primary">NEXT</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-8" class="screen">
+            <div class="gb-panel w-full max-w-4xl p-10 text-center bg-[#111827]/90">
+                <h3 class="font-retro text-3xl text-pokeRed mb-6 drop-shadow-md">TRAINER CHAT 02</h3>
+                <h2 class="font-main font-bold text-5xl text-white mb-8">Do you prefer <span class="text-red-400">Fire</span>, <span class="text-blue-400">Water</span>, or <span class="text-green-400">Grass</span>?</h2>
+                <div class="bg-gray-800 border-2 border-gray-600 p-6 rounded-xl inline-block mb-4 shadow-inner w-full max-w-2xl">
+                    <p class="font-main text-3xl text-gray-300 font-bold">Which color is your favorite? Why?</p>
+                </div>
+                <div class="bg-blue-900/30 border-l-4 border-pokeBlue p-4 mb-8 text-left w-full max-w-2xl mx-auto rounded-r-lg shadow-md">
+                    <p class="font-retro text-xl text-blue-300 mb-1 uppercase tracking-widest"><i class="fas fa-comment-dots"></i> Speaking Starter</p>
+                    <p class="font-main text-3xl text-white italic">"I prefer <span class="text-pokeYellow border-b-2 border-dashed border-pokeYellow">________</span> because it is <span class="text-pokeYellow border-b-2 border-dashed border-pokeYellow">________</span>."</p>
+                </div>
+                <div class="flex justify-center gap-4">
+                    <button onclick="prevPage()" class="btn-retro">BACK</button>
+                    <button onclick="nextPage()" class="btn-retro btn-primary">NEXT</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-9" class="screen">
+            <div class="w-full max-w-5xl">
+                <div class="gb-dialog text-center mb-8 shadow-2xl">
+                    "Scan the words to learn actions for the video!"
+                </div>
+                
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-6 px-4 mb-10">
+                    <div class="gb-panel p-6 flex flex-col items-center cursor-pointer bg-gray-800 hover:bg-gray-700 transition-colors border-gray-600" onclick="revealVocab(this, 'FLY', 'The bird is flying.')">
+                        <i class="fas fa-dove text-5xl text-gray-500 mb-4"></i>
+                        <h3 class="font-retro text-3xl text-gray-400">???</h3>
+                        <div class="vocab-hidden hidden mt-4 border-t-2 border-gray-600 pt-4 text-center font-main font-bold text-xl text-blue-300"></div>
+                    </div>
+                    <div class="gb-panel p-6 flex flex-col items-center cursor-pointer bg-gray-800 hover:bg-gray-700 transition-colors border-gray-600" onclick="revealVocab(this, 'RUN', 'Pikachu is running.')">
+                        <i class="fas fa-running text-5xl text-gray-500 mb-4"></i>
+                        <h3 class="font-retro text-3xl text-gray-400">???</h3>
+                        <div class="vocab-hidden hidden mt-4 border-t-2 border-gray-600 pt-4 text-center font-main font-bold text-xl text-red-400"></div>
+                    </div>
+                    <div class="gb-panel p-6 flex flex-col items-center cursor-pointer bg-gray-800 hover:bg-gray-700 transition-colors border-gray-600" onclick="revealVocab(this, 'SWIM', 'Squirtle is swimming.')">
+                        <i class="fas fa-swimmer text-5xl text-gray-500 mb-4"></i>
+                        <h3 class="font-retro text-3xl text-gray-400">???</h3>
+                        <div class="vocab-hidden hidden mt-4 border-t-2 border-gray-600 pt-4 text-center font-main font-bold text-xl text-blue-300"></div>
+                    </div>
+                    <div class="gb-panel p-6 flex flex-col items-center cursor-pointer bg-gray-800 hover:bg-gray-700 transition-colors border-gray-600" onclick="revealVocab(this, 'EAT', 'Snorlax is eating.')">
+                        <i class="fas fa-utensils text-5xl text-gray-500 mb-4"></i>
+                        <h3 class="font-retro text-3xl text-gray-400">???</h3>
+                        <div class="vocab-hidden hidden mt-4 border-t-2 border-gray-600 pt-4 text-center font-main font-bold text-xl text-pokeYellow"></div>
+                    </div>
+                </div>
+
+                <div class="flex justify-center gap-4">
+                    <button onclick="prevPage()" class="btn-retro">BACK</button>
+                    <button id="btn-vocab-next" onclick="nextPage()" class="btn-retro btn-primary hidden-nav shadow-glow">READY</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-10" class="screen">
+            <div class="gb-panel w-full max-w-4xl p-12 text-center bg-[#111827]/90 border-pokeBlue">
+                <i class="fas fa-tv text-7xl text-pokeBlue mb-8 drop-shadow-[0_0_20px_rgba(59,76,202,0.8)]"></i>
+                <h2 class="font-main font-bold text-5xl text-white mb-6">Watch the official trailer.</h2>
+                <div class="bg-blue-900/30 border-2 border-blue-600 p-6 rounded-xl inline-block mb-8 shadow-inner">
+                    <p class="font-main text-3xl text-blue-200 font-bold">What <span class="text-pokeYellow">are the Pokémon doing</span>?</p>
+                </div>
+                <div class="flex justify-center gap-4">
+                    <button onclick="prevPage()" class="btn-retro">BACK</button>
+                    <button onclick="nextPage()" class="btn-retro btn-primary !text-3xl shadow-[0_0_15px_rgba(238,21,21,0.6)]"><i class="fas fa-play mr-2"></i> PLAY VIDEO</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-11" class="screen">
+            <h2 class="font-retro text-5xl text-pokeYellow mb-6 drop-shadow-md">PHASE III: WINDS AND WAVES</h2>
+            <div class="gb-panel w-full max-w-5xl p-4 bg-gray-900 border-gray-700 shadow-2xl">
+                <div class="relative w-full pb-[56.25%] h-0 overflow-hidden rounded shadow-inner bg-black">
+                    <iframe class="absolute top-0 left-0 w-full h-full" src="https://www.youtube.com/embed/B15Ydgm6QtI?rel=0" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+                </div>
+            </div>
+            <div class="flex justify-center gap-4 mt-8">
+                <button onclick="prevPage()" class="btn-retro">BACK</button>
+                <button onclick="nextPage()" class="btn-retro btn-primary">VIDEO FINISHED</button>
+            </div>
+        </div>
+
+        <div id="page-12" class="screen">
+            <div class="gb-panel w-full max-w-4xl p-12 text-center bg-[#111827]/90 border-t-8 border-t-pokeBlue">
+                <i class="fas fa-search text-6xl text-pokeBlue mb-6 drop-shadow-md"></i>
+                <h3 class="font-retro text-3xl text-gray-400 mb-4">TRAILER CHAT 1/2</h3>
+                <h2 class="font-main font-bold text-4xl text-white mb-8">Name 3 Pokémon you saw in the video.</h2>
+                <div class="bg-gray-800 border-2 border-gray-600 p-6 rounded-xl inline-block mb-4 shadow-inner w-full max-w-2xl">
+                    <p class="font-main text-3xl text-gray-300 font-bold">What <span class="text-pokeYellow">were they doing</span>?</p>
+                </div>
+                <div class="bg-blue-900/30 border-l-4 border-pokeBlue p-4 mb-8 text-left w-full max-w-2xl mx-auto rounded-r-lg shadow-md">
+                    <p class="font-retro text-xl text-blue-300 mb-1 uppercase tracking-widest"><i class="fas fa-comment-dots"></i> Speaking Starter</p>
+                    <p class="font-main text-3xl text-white italic">"I saw <span class="text-pokeYellow border-b-2 border-dashed border-pokeYellow">________</span>. It was <span class="text-pokeYellow border-b-2 border-dashed border-pokeYellow">________</span>ing!"</p>
+                </div>
+                <div class="flex justify-center gap-4">
+                    <button onclick="prevPage()" class="btn-retro">BACK</button>
+                    <button onclick="nextPage()" class="btn-retro btn-primary">NEXT</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-13" class="screen">
+            <div class="gb-panel w-full max-w-4xl p-12 text-center bg-[#111827]/90 border-t-8 border-t-pokeBlue">
+                <i class="fas fa-school text-6xl text-blue-300 mb-6 drop-shadow-md"></i>
+                <h3 class="font-retro text-3xl text-gray-400 mb-4">TRAILER CHAT 2/2</h3>
+                <h2 class="font-main font-bold text-4xl text-white mb-8">Imagine the students in the Pokémon Academy.</h2>
+                <div class="bg-gray-800 border-2 border-gray-600 p-6 rounded-xl inline-block mb-4 shadow-inner w-full max-w-2xl">
+                    <p class="font-main text-3xl text-gray-300 font-bold">What <span class="text-pokeYellow">are they doing</span> right now?</p>
+                    <p class="font-main text-xl text-gray-400 italic mt-2">(Are they studying? Are they battling?)</p>
+                </div>
+                <div class="bg-blue-900/30 border-l-4 border-pokeBlue p-4 mb-8 text-left w-full max-w-2xl mx-auto rounded-r-lg shadow-md">
+                    <p class="font-retro text-xl text-blue-300 mb-1 uppercase tracking-widest"><i class="fas fa-comment-dots"></i> Speaking Starter</p>
+                    <p class="font-main text-3xl text-white italic">"The students are <span class="text-pokeYellow border-b-2 border-dashed border-pokeYellow">________</span>ing right now."</p>
+                </div>
+                <div class="flex justify-center gap-4">
+                    <button onclick="prevPage()" class="btn-retro">BACK</button>
+                    <button onclick="nextPage()" class="btn-retro btn-primary">NEW POKÉMON!</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-14" class="screen">
+            <div class="gb-panel w-full max-w-4xl p-10 text-center bg-[#111827]/90 border-green-500 shadow-[0_0_20px_rgba(72,187,120,0.4)]">
+                <h3 class="font-retro text-3xl text-green-400 mb-4">NEW DISCOVERY 1/3</h3>
+                <h2 class="font-main font-bold text-4xl text-white mb-6">Look at <span class="text-green-400">Treecko</span>, the Grass-type!</h2>
+                <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/252.png" class="w-48 h-48 object-contain mx-auto mb-6 filter drop-shadow-[0_10px_10px_rgba(0,0,0,0.6)]" alt="Treecko">
+                
+                <div class="bg-gray-800 border-2 border-gray-600 p-6 rounded-xl inline-block mb-4 shadow-inner w-full max-w-2xl">
+                    <p class="font-main text-3xl text-gray-300 font-bold">What <span class="text-green-400">is it doing</span>?</p>
+                </div>
+                <div class="bg-blue-900/30 border-l-4 border-pokeBlue p-4 mb-8 text-left w-full max-w-2xl mx-auto rounded-r-lg shadow-md">
+                    <p class="font-retro text-xl text-blue-300 mb-1 uppercase tracking-widest"><i class="fas fa-comment-dots"></i> Speaking Starter</p>
+                    <p class="font-main text-3xl text-white italic">"Treecko is <span class="text-pokeYellow border-b-2 border-dashed border-pokeYellow">________</span>ing."</p>
+                </div>
+                <div class="flex justify-center gap-4">
+                    <button onclick="prevPage()" class="btn-retro">BACK</button>
+                    <button onclick="addToPokedex(252, 'Treecko'); nextPage()" class="btn-retro btn-primary !bg-green-600 !border-green-800 hover:!bg-green-500">ANALYZE</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-15" class="screen">
+            <div class="gb-panel w-full max-w-4xl p-10 text-center bg-[#111827]/90 border-red-500 shadow-[0_0_20px_rgba(239,68,68,0.4)]">
+                <h3 class="font-retro text-3xl text-red-400 mb-4">NEW DISCOVERY 2/3</h3>
+                <h2 class="font-main font-bold text-4xl text-white mb-6">Look at <span class="text-red-400">Cyndaquil</span>, the Fire-type!</h2>
+                <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/155.png" class="w-48 h-48 object-contain mx-auto mb-6 filter drop-shadow-[0_10px_10px_rgba(0,0,0,0.6)]" alt="Cyndaquil">
+                
+                <div class="bg-gray-800 border-2 border-gray-600 p-6 rounded-xl inline-block mb-4 shadow-inner w-full max-w-2xl">
+                    <p class="font-main text-3xl text-gray-300 font-bold">What <span class="text-red-400">is it doing</span>?</p>
+                </div>
+                <div class="bg-blue-900/30 border-l-4 border-pokeBlue p-4 mb-8 text-left w-full max-w-2xl mx-auto rounded-r-lg shadow-md">
+                    <p class="font-retro text-xl text-blue-300 mb-1 uppercase tracking-widest"><i class="fas fa-comment-dots"></i> Speaking Starter</p>
+                    <p class="font-main text-3xl text-white italic">"Cyndaquil is <span class="text-pokeYellow border-b-2 border-dashed border-pokeYellow">________</span>ing happily."</p>
+                </div>
+                <div class="flex justify-center gap-4">
+                    <button onclick="prevPage()" class="btn-retro">BACK</button>
+                    <button onclick="addToPokedex(155, 'Cyndaquil'); nextPage()" class="btn-retro btn-primary">ANALYZE</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-16" class="screen">
+            <div class="gb-panel w-full max-w-4xl p-10 text-center bg-[#111827]/90 border-blue-500 shadow-[0_0_20px_rgba(59,130,246,0.4)]">
+                <h3 class="font-retro text-3xl text-blue-400 mb-4">NEW DISCOVERY 3/3</h3>
+                <h2 class="font-main font-bold text-4xl text-white mb-6">Look at <span class="text-blue-400">Froakie</span>, the Water-type!</h2>
+                <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/656.png" class="w-48 h-48 object-contain mx-auto mb-6 filter drop-shadow-[0_10px_10px_rgba(0,0,0,0.6)]" alt="Froakie">
+                
+                <div class="bg-gray-800 border-2 border-gray-600 p-6 rounded-xl inline-block mb-4 shadow-inner w-full max-w-2xl">
+                    <p class="font-main text-3xl text-gray-300 font-bold">What <span class="text-blue-400">is it doing</span>?</p>
+                </div>
+                <div class="bg-blue-900/30 border-l-4 border-pokeBlue p-4 mb-8 text-left w-full max-w-2xl mx-auto rounded-r-lg shadow-md">
+                    <p class="font-retro text-xl text-blue-300 mb-1 uppercase tracking-widest"><i class="fas fa-comment-dots"></i> Speaking Starter</p>
+                    <p class="font-main text-3xl text-white italic">"Froakie is <span class="text-pokeYellow border-b-2 border-dashed border-pokeYellow">________</span>ing like a ninja."</p>
+                </div>
+                <div class="flex justify-center gap-4">
+                    <button onclick="prevPage()" class="btn-retro">BACK</button>
+                    <button onclick="addToPokedex(656, 'Froakie'); nextPage()" class="btn-retro btn-primary !bg-blue-600 !border-blue-800 hover:!bg-blue-500">ANALYZE</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-17" class="screen">
+            <h2 class="font-retro text-5xl text-white mb-6 drop-shadow-md"><i class="fas fa-dumbbell text-pokeYellow"></i> GRAMMAR GYM</h2>
+            <div class="gb-panel w-full max-w-5xl p-10 bg-[#111827]/90 border-pokeYellow">
+                <h3 class="font-retro text-4xl text-pokeYellow text-center mb-4">PRESENT CONTINUOUS (+)</h3>
+                <p class="font-main text-2xl text-gray-300 font-bold text-center mb-8">Use this for actions happening <span class="text-red-400">RIGHT NOW!</span></p>
+                
+                <div class="flex justify-center items-center gap-4 mb-10 font-retro text-3xl bg-yellow-900/30 p-6 rounded-xl border-2 border-yellow-600 shadow-inner">
+                    <span class="text-white">SUBJECT</span> <span class="text-pokeYellow">+</span>
+                    <span class="bg-gray-800 text-white px-3 py-1 border border-gray-600 rounded">AM / IS / ARE</span> <span class="text-pokeYellow">+</span>
+                    <span class="bg-gray-800 text-white px-3 py-1 border border-gray-600 rounded">VERB-ING</span>
+                </div>
+
+                <div class="text-center font-main text-3xl font-bold space-y-4 mb-8 text-white bg-gray-800/50 p-6 rounded-xl">
+                    <p>I <span class="text-pokeYellow">am</span> fly<span class="text-pokeRed">ing</span>.</p>
+                    <p>Pikachu <span class="text-pokeYellow">is</span> runn<span class="text-pokeRed">ing</span>.</p>
+                    <p>They <span class="text-pokeYellow">are</span> swimm<span class="text-pokeRed">ing</span>.</p>
+                </div>
+
+                <div class="flex justify-center gap-4">
+                    <button onclick="prevPage()" class="btn-retro">BACK</button>
+                    <button onclick="nextPage()" class="btn-retro btn-primary">NEXT</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-18" class="screen">
+            <h2 class="font-retro text-5xl text-white mb-6 drop-shadow-md"><i class="fas fa-dumbbell text-pokeYellow"></i> GRAMMAR GYM</h2>
+            <div class="gb-panel w-full max-w-5xl p-10 bg-[#111827]/90 border-pokeRed">
+                <h3 class="font-retro text-4xl text-pokeRed text-center mb-4">PRESENT CONTINUOUS (-)</h3>
+                
+                <div class="flex justify-center items-center gap-4 mb-10 font-retro text-3xl bg-red-900/30 p-6 rounded-xl border-2 border-red-700 shadow-inner">
+                    <span class="text-white">SUBJECT</span> <span class="text-pokeRed">+</span>
+                    <span class="bg-gray-800 text-white px-3 py-1 border border-gray-600 rounded">AM NOT / ISN'T / AREN'T</span> <span class="text-pokeRed">+</span>
+                    <span class="bg-gray-800 text-white px-3 py-1 border border-gray-600 rounded">VERB-ING</span>
+                </div>
+
+                <div class="text-center font-main text-3xl font-bold space-y-4 mb-8 text-white bg-gray-800/50 p-6 rounded-xl">
+                    <p>I <span class="text-red-400">am not</span> fly<span class="text-red-400">ing</span>.</p>
+                    <p>Snorlax <span class="text-red-400">isn't</span> runn<span class="text-red-400">ing</span>.</p>
+                    <p>They <span class="text-red-400">aren't</span> swimm<span class="text-red-400">ing</span>.</p>
+                </div>
+
+                <div class="flex justify-center gap-4">
+                    <button onclick="prevPage()" class="btn-retro">BACK</button>
+                    <button onclick="nextPage()" class="btn-retro btn-primary shadow-glow">TO THE TALL GRASS!</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-19" class="screen">
+            <div class="w-full max-w-3xl flex flex-col items-center">
+                <div class="relative w-full h-80 bg-[url('https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/environments/grass/day.png')] bg-cover bg-center border-4 border-gray-700 rounded-xl mb-8 flex justify-center items-center overflow-hidden shadow-[0_10px_30px_rgba(0,0,0,0.8)]" style="background-blend-mode: multiply; background-color: #4a5c4a;">
+                    <img id="wild-pidgey" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/16.png" class="w-48 h-48 object-contain animate-bounce filter drop-shadow-[0_10px_10px_rgba(0,0,0,0.8)] z-10" alt="Pidgey">
+                </div>
+                <div class="gb-dialog w-full text-center mb-8">
+                    "A wild Pidgey appeared! It looks aggressive. Let's battle it first!"
+                </div>
+                <div class="flex gap-4">
+                    <button onclick="prevPage()" class="btn-retro">BACK</button>
+                    <button onclick="enterBattle(1, '20')" class="btn-retro btn-primary !text-3xl shadow-glow">BATTLE 1</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-20" class="screen w-full px-2">
+            <div class="battle-container">
+                <div class="w-full h-[50%] relative">
+                    <div class="battle-hud enemy-hud">
+                        <h3 class="font-retro text-3xl leading-none m-0 uppercase">PIDGEY <span class="text-xl text-gray-400">Lv5</span></h3>
+                        <div class="hp-bar-bg"><div id="b1-hp-enemy" class="hp-bar-fill"></div></div>
+                    </div>
+                    <img id="b1-sprite-enemy" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/16.png" class="battle-sprite sprite-enemy" alt="Enemy">
+                </div>
+                <div class="w-full h-[50%] relative">
+                    <div class="battle-hud player-hud">
+                        <h3 class="font-retro text-3xl leading-none m-0 uppercase text-pokeYellow" id="b1-name-player">STARTER <span class="text-xl text-gray-400">Lv5</span></h3>
+                        <div class="hp-bar-bg"><div id="b1-hp-player" class="hp-bar-fill"></div></div>
+                    </div>
+                    <img id="b1-sprite-player" src="" class="battle-sprite sprite-player" alt="Player">
+                </div>
+                <div class="battle-menu-area flex-col md:flex-row">
+                    <div id="b1-dialog" class="battle-msg">What will you do?</div>
+                    <div id="b1-main-menu" class="battle-opts">
+                        <div class="b-opt text-pokeYellow" onclick="showBattleSubmenu('b1', 'fight')">FIGHT</div>
+                        <div class="b-opt" onclick="showBattleMsg('b1', 'You have no items!')">BAG</div>
+                        <div class="b-opt" onclick="showBattleMsg('b1', 'No other Pokémon!')">POKÉMON</div>
+                        <div class="b-opt" onclick="showBattleMsg('b1', 'Can\'t escape!')">RUN</div>
+                    </div>
+                    <div id="b1-fight-menu" class="hidden absolute inset-0 bg-[#111827] border-t-[6px] border-gray-700 p-4 flex flex-col justify-center overflow-y-auto z-30">
+                        <p class="font-main font-bold text-2xl text-white mb-4">Choose the correct grammar to attack!</p>
+                        <button onclick="executeAttack('b1', false, 'page-21')" class="grammar-btn">A) Pidgey is fly.</button>
+                        <button onclick="executeAttack('b1', true, 'page-21')" class="grammar-btn border-l-4 border-l-pokeYellow">B) Pidgey is flying.</button>
+                        <button onclick="showBattleSubmenu('b1', 'main')" class="absolute top-2 right-4 font-retro text-2xl text-gray-500 hover:text-white">CANCEL</button>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-6 flex justify-center gap-4">
+                <button id="btn-b1-next" onclick="nextPage()" class="btn-retro btn-primary hidden-nav shadow-glow">CATCH IT! <i class="fas fa-arrow-right ml-2"></i></button>
+            </div>
+        </div>
+
+        <div id="page-21" class="screen">
+            <div class="w-full max-w-3xl flex flex-col items-center">
+                <div class="relative w-full h-80 bg-[url('https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/environments/grass/day.png')] bg-cover bg-center border-4 border-gray-700 rounded-xl mb-8 flex justify-center items-center overflow-hidden shadow-[0_10px_30px_rgba(0,0,0,0.8)]" style="background-blend-mode: multiply; background-color: #4a5c4a;">
+                    <img id="wild-pidgey-weak" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/16.png" class="w-48 h-48 object-contain filter drop-shadow-[0_10px_10px_rgba(0,0,0,0.8)] z-10 opacity-50" style="filter: grayscale(0.5);" alt="Pidgey">
+                    <img id="thrown-ball" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png" class="throw-ball" alt="Pokeball">
+                </div>
+                <div id="catch-dialog" class="gb-dialog w-full text-center mb-8">
+                    "Pidgey is very weak! Now is your chance!"
+                </div>
+                <div class="flex gap-4">
+                    <button id="btn-throw" onclick="throwPokeball('Pidgey', 16)" class="btn-retro btn-primary !text-3xl !py-3 shadow-glow"><i class="fas fa-dot-circle"></i> THROW POKÉBALL</button>
+                    <button id="btn-catch-next" onclick="nextPage()" class="btn-retro btn-primary hidden shadow-glow">EVOLVE <i class="fas fa-arrow-right ml-2"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-22" class="screen">
+            <div class="w-full max-w-4xl text-center bg-gray-900 p-12 border-4 border-gray-700 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.8)] relative overflow-hidden">
+                <div class="absolute inset-0 bg-white/5" style="animation: pulseEvolve 2s infinite alternate;"></div>
+                <h2 class="font-retro text-5xl text-white mb-8 tracking-widest relative z-10 drop-shadow-[0_0_10px_rgba(255,255,255,0.5)]">WHAT? <span id="evo1-name1" class="text-pokeYellow">STARTER</span> IS EVOLVING!</h2>
+                
+                <div class="relative w-64 h-64 mx-auto mb-8 z-10">
+                    <img id="evo1-img-base" src="" class="absolute inset-0 w-full h-full object-contain filter drop-shadow-[0_0_25px_rgba(255,255,255,0.8)]" style="animation: fadeOut 2s 1s forwards;" alt="Base">
+                    <img id="evo1-img-new" src="" class="absolute inset-0 w-full h-full object-contain opacity-0 filter drop-shadow-[0_0_35px_#FFCB05]" style="animation: fadeIn 2s 3s forwards;" alt="Evolved">
+                </div>
+                
+                <p id="evo1-text" class="font-main font-bold text-4xl text-white opacity-0 relative z-10" style="animation: fadeIn 1s 4s forwards;">Congratulations! It evolved into <span id="evo1-name2" class="text-pokeYellow uppercase">...</span>!</p>
+                
+                <button onclick="nextPage()" class="btn-retro btn-primary mt-12 opacity-0 pointer-events-none relative z-10 shadow-glow" style="animation: fadeIn 1s 5s forwards; pointer-events:auto;">CONTINUE</button>
+            </div>
+        </div>
+
+        <div id="page-23" class="screen">
+            <div class="gb-panel w-full max-w-4xl p-10 text-center bg-[#111827]/90">
+                <i class="fas fa-fire text-6xl text-orange-500 mb-6 drop-shadow-[0_0_25px_rgba(255,165,0,0.8)]"></i>
+                <h3 class="font-retro text-3xl text-pokeRed mb-4 drop-shadow-md">REST AT CAMP 1/2</h3>
+                <h2 class="font-main font-bold text-4xl text-white mb-8">Wow, your Pokémon evolved! Describe it.</h2>
+                <div class="bg-gray-800 border-2 border-gray-600 p-6 rounded-xl inline-block mb-4 shadow-inner w-full max-w-2xl">
+                    <p class="font-main text-3xl text-gray-300 font-bold">What <span class="text-pokeYellow">is it doing</span> right now?</p>
+                </div>
+                <div class="bg-blue-900/30 border-l-4 border-pokeBlue p-4 mb-8 text-left w-full max-w-2xl mx-auto rounded-r-lg shadow-md">
+                    <p class="font-retro text-xl text-blue-300 mb-1 uppercase tracking-widest"><i class="fas fa-comment-dots"></i> Speaking Starter</p>
+                    <p class="font-main text-3xl text-white italic">"My evolved Pokémon is <span class="text-pokeYellow border-b-2 border-dashed border-pokeYellow">________</span>ing! It looks strong."</p>
+                </div>
+                <div class="flex justify-center gap-4">
+                    <button onclick="prevPage()" class="btn-retro">BACK</button>
+                    <button onclick="nextPage()" class="btn-retro btn-primary">NEXT</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-24" class="screen">
+            <div class="gb-panel w-full max-w-4xl p-10 text-center bg-[#111827]/90">
+                <i class="fas fa-fist-raised text-6xl text-orange-400 mb-6 drop-shadow-[0_0_25px_rgba(255,165,0,0.8)]"></i>
+                <h3 class="font-retro text-3xl text-pokeRed mb-4 drop-shadow-md">REST AT CAMP 2/2</h3>
+                <h2 class="font-main font-bold text-4xl text-white mb-8">Your Pokémon is growing fast.</h2>
+                <div class="bg-gray-800 border-2 border-gray-600 p-6 rounded-xl inline-block mb-4 shadow-inner w-full max-w-2xl">
+                    <p class="font-main text-3xl text-gray-300 font-bold">What <span class="text-pokeYellow">are you doing</span> to train it?</p>
+                </div>
+                <div class="bg-blue-900/30 border-l-4 border-pokeBlue p-4 mb-8 text-left w-full max-w-2xl mx-auto rounded-r-lg shadow-md">
+                    <p class="font-retro text-xl text-blue-300 mb-1 uppercase tracking-widest"><i class="fas fa-comment-dots"></i> Speaking Starter</p>
+                    <p class="font-main text-3xl text-white italic">"I am <span class="text-pokeYellow border-b-2 border-dashed border-pokeYellow">________</span>ing with my Pokémon to train."</p>
+                </div>
+                <div class="flex justify-center gap-4">
+                    <button onclick="prevPage()" class="btn-retro">BACK</button>
+                    <button onclick="nextPage()" class="btn-retro btn-primary">LEAVE CAMP</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-25" class="screen">
+            <div class="gb-panel w-full max-w-4xl p-10 text-center bg-[#111827]/90 border-pokeRed">
+                <i class="fas fa-user-ninja text-6xl text-red-500 mb-6 drop-shadow-[0_0_25px_rgba(238,21,21,0.8)]"></i>
+                <h3 class="font-retro text-3xl text-pokeRed mb-4 drop-shadow-md">INCOMING BATTLE</h3>
+                <h2 class="font-main font-bold text-4xl text-white mb-8">Look! Gary is walking towards you.</h2>
+                <div class="bg-gray-800 border-2 border-gray-600 p-6 rounded-xl inline-block mb-4 shadow-inner w-full max-w-2xl">
+                    <p class="font-main text-3xl text-gray-300 font-bold">He is pointing at you. What <span class="text-pokeYellow">is he saying</span>?</p>
+                </div>
+                <div class="bg-blue-900/30 border-l-4 border-pokeBlue p-4 mb-8 text-left w-full max-w-2xl mx-auto rounded-r-lg shadow-md">
+                    <p class="font-retro text-xl text-blue-300 mb-1 uppercase tracking-widest"><i class="fas fa-comment-dots"></i> Speaking Starter</p>
+                    <p class="font-main text-3xl text-white italic">"Gary is saying: 'I am <span class="text-pokeYellow border-b-2 border-dashed border-pokeYellow">________</span>ing to defeat you!'"</p>
+                </div>
+                <div class="flex justify-center gap-4">
+                    <button onclick="prevPage()" class="btn-retro">BACK</button>
+                    <button onclick="nextPage()" class="btn-retro btn-primary">FACE HIM</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-26" class="screen">
+            <div class="w-full max-w-4xl flex flex-col items-center">
+                <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/133.png" class="w-56 h-56 object-contain mb-8 filter drop-shadow-[0_15px_15px_rgba(0,0,0,0.8)]" alt="Eevee">
+                <div class="gb-dialog w-full text-center mb-8 shadow-2xl">
+                    "Rival Gary wants to battle! He sent out Eevee!"
+                </div>
+                <div class="flex gap-4">
+                    <button onclick="prevPage()" class="btn-retro">BACK</button>
+                    <button onclick="enterBattle(2, '27')" class="btn-retro btn-primary !text-3xl shadow-glow">BATTLE 2</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-27" class="screen w-full px-2">
+            <div class="battle-container">
+                <div class="w-full h-[50%] relative">
+                    <div class="battle-hud enemy-hud">
+                        <h3 class="font-retro text-3xl leading-none m-0 uppercase">EEVEE <span class="text-xl text-gray-400">Lv16</span></h3>
+                        <div class="hp-bar-bg"><div id="b2-hp-enemy" class="hp-bar-fill"></div></div>
+                    </div>
+                    <img id="b2-sprite-enemy" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/133.png" class="battle-sprite sprite-enemy" alt="Enemy">
+                </div>
+                <div class="w-full h-[50%] relative">
+                    <div class="battle-hud player-hud">
+                        <h3 class="font-retro text-3xl leading-none m-0 uppercase text-pokeYellow" id="b2-name-player">STARTER <span class="text-xl text-gray-400">Lv16</span></h3>
+                        <div class="hp-bar-bg"><div id="b2-hp-player" class="hp-bar-fill"></div></div>
+                    </div>
+                    <img id="b2-sprite-player" src="" class="battle-sprite sprite-player" alt="Player">
+                </div>
+                <div class="battle-menu-area flex-col md:flex-row">
+                    <div id="b2-dialog" class="battle-msg">What will you do?</div>
+                    <div id="b2-main-menu" class="battle-opts">
+                        <div class="b-opt text-pokeYellow" onclick="showBattleSubmenu('b2', 'fight')">FIGHT</div>
+                        <div class="b-opt" onclick="showBattleMsg('b2', 'You have no items!')">BAG</div>
+                        <div class="b-opt" onclick="showBattleMsg('b2', 'No other Pokémon!')">POKÉMON</div>
+                        <div class="b-opt" onclick="showBattleMsg('b2', 'Can\'t run from Trainer!')">RUN</div>
+                    </div>
+                    <div id="b2-fight-menu" class="hidden absolute inset-0 bg-[#111827] border-t-[6px] border-gray-700 p-4 flex flex-col justify-center overflow-y-auto z-30">
+                        <p class="font-main font-bold text-xl text-white mb-2">Click words in order: "Eevee is running fast."</p>
+                        <div id="b2-sentence" class="min-h-[50px] bg-gray-900 border-2 border-gray-600 rounded-lg mb-4 flex gap-2 font-main text-2xl text-pokeYellow font-bold items-center justify-center p-2 shadow-inner"></div>
+                        <div id="b2-words" class="flex flex-wrap justify-center gap-3">
+                            <button class="builder-word btn-retro !text-xl !p-2 !bg-gray-800 hover:!bg-gray-700" onclick="buildSentence(this, 'running', 2)">running</button>
+                            <button class="builder-word btn-retro !text-xl !p-2 !bg-gray-800 hover:!bg-gray-700" onclick="buildSentence(this, 'is', 2)">is</button>
+                            <button class="builder-word btn-retro !text-xl !p-2 !bg-gray-800 hover:!bg-gray-700" onclick="buildSentence(this, 'fast.', 2)">fast.</button>
+                            <button class="builder-word btn-retro !text-xl !p-2 !bg-gray-800 hover:!bg-gray-700" onclick="buildSentence(this, 'Eevee', 2)">Eevee</button>
+                        </div>
+                        <button onclick="resetSentence(2); showBattleSubmenu('b2', 'main')" class="absolute top-2 right-4 font-retro text-2xl text-gray-500 hover:text-white">CANCEL</button>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-6 flex justify-center gap-4">
+                <button id="btn-b2-next" onclick="nextPage()" class="btn-retro btn-primary hidden-nav shadow-glow">NEXT STAGE <i class="fas fa-arrow-right ml-2"></i></button>
+            </div>
+        </div>
+
+        <div id="page-28" class="screen">
+            <div class="w-full max-w-4xl flex flex-col items-center">
+                <i class="fas fa-medal text-[8rem] text-pokeYellow mb-6 drop-shadow-[0_0_30px_rgba(255,203,5,0.6)] animate-pulse"></i>
+                <div class="gb-dialog w-full text-center mb-8 shadow-2xl">
+                    "Gym Leader Misty challenges you! She sent out Starmie!"
+                </div>
+                <div class="flex gap-4">
+                    <button onclick="prevPage()" class="btn-retro">BACK</button>
+                    <button onclick="enterBattle(3, '29')" class="btn-retro btn-primary !text-3xl shadow-glow">GYM BATTLE</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-29" class="screen w-full px-2">
+            <div class="battle-container" style="background-color: #1a365d; border-color: #1e3a8a;">
+                <div class="w-full h-[50%] relative">
+                    <div class="battle-hud enemy-hud">
+                        <h3 class="font-retro text-3xl leading-none m-0 uppercase">STARMIE <span class="text-xl text-gray-400">Lv30</span></h3>
+                        <div class="hp-bar-bg"><div id="b3-hp-enemy" class="hp-bar-fill"></div></div>
+                    </div>
+                    <img id="b3-sprite-enemy" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/121.png" class="battle-sprite sprite-enemy" alt="Enemy">
+                </div>
+                <div class="w-full h-[50%] relative">
+                    <div class="battle-hud player-hud">
+                        <h3 class="font-retro text-3xl leading-none m-0 uppercase text-pokeYellow" id="b3-name-player">STARTER <span class="text-xl text-gray-400">Lv30</span></h3>
+                        <div class="hp-bar-bg"><div id="b3-hp-player" class="hp-bar-fill"></div></div>
+                    </div>
+                    <img id="b3-sprite-player" src="" class="battle-sprite sprite-player" alt="Player">
+                </div>
+                <div class="battle-menu-area flex-col md:flex-row">
+                    <div id="b3-dialog" class="battle-msg">What will you do?</div>
+                    <div id="b3-main-menu" class="battle-opts">
+                        <div class="b-opt text-pokeYellow" onclick="showBattleSubmenu('b3', 'fight')">FIGHT</div>
+                        <div class="b-opt" onclick="showBattleMsg('b3', 'You have no items!')">BAG</div>
+                        <div class="b-opt" onclick="showBattleMsg('b3', 'No other Pokémon!')">POKÉMON</div>
+                        <div class="b-opt" onclick="showBattleMsg('b3', 'Can\'t run from Gym Leader!')">RUN</div>
+                    </div>
+                    <div id="b3-fight-menu" class="hidden absolute inset-0 bg-[#111827] border-t-[6px] border-gray-700 p-4 flex flex-col justify-center items-center z-30">
+                        <p class="font-main font-bold text-2xl text-white mb-4">Click the wrong grammar to attack! (Look carefully!)</p>
+                        <p class="font-main text-3xl text-white bg-gray-800 p-6 rounded-xl border-2 border-gray-600 shadow-inner">
+                            "Starmie <span class="mistake-word font-bold cursor-pointer transition-colors" onclick="checkMistake(this, false, 'b3')">is</span> spinning. Water <span class="mistake-word font-bold cursor-pointer transition-colors" onclick="checkMistake(this, true, 'b3')" data-fix="is">are</span> flying everywhere!"
+                        </p>
+                        <button onclick="showBattleSubmenu('b3', 'main')" class="absolute top-2 right-4 font-retro text-2xl text-gray-500 hover:text-white">CANCEL</button>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-6 flex justify-center gap-4">
+                <button id="btn-b3-next" onclick="nextPage()" class="btn-retro btn-primary hidden-nav shadow-glow">EVOLVE <i class="fas fa-arrow-right ml-2"></i></button>
+            </div>
+        </div>
+
+        <div id="page-30" class="screen">
+            <div class="w-full max-w-4xl text-center bg-gray-900 p-12 border-4 border-pokeBlue rounded-2xl shadow-[0_20px_60px_rgba(59,76,202,0.6)] relative overflow-hidden">
+                <div class="absolute inset-0 bg-blue-500/10" style="animation: pulseEvolve 1s infinite alternate;"></div>
+                <h2 class="font-retro text-5xl text-white mb-8 tracking-widest relative z-10 drop-shadow-[0_0_15px_rgba(255,255,255,0.6)]">INCREDIBLE! <span id="evo2-name1" class="text-pokeYellow">STARTER</span> IS EVOLVING AGAIN!</h2>
+                
+                <div class="relative w-80 h-80 mx-auto mb-8 z-10">
+                    <img id="evo2-img-base" src="" class="absolute inset-0 w-full h-full object-contain filter drop-shadow-[0_0_25px_rgba(255,255,255,0.8)]" style="animation: fadeOut 2s 1s forwards;" alt="Base">
+                    <img id="evo2-img-new" src="" class="absolute inset-0 w-full h-full object-contain opacity-0 filter drop-shadow-[0_0_40px_#FFCB05]" style="animation: fadeIn 2s 3s forwards;" alt="Evolved">
+                </div>
+                
+                <p id="evo2-text" class="font-main font-bold text-4xl text-white opacity-0 relative z-10" style="animation: fadeIn 1s 4s forwards;">You reached the final form: <span id="evo2-name2" class="text-pokeYellow uppercase drop-shadow-[0_0_10px_#FFCB05]">...</span>!</p>
+                
+                <button onclick="nextPage()" class="btn-retro btn-primary mt-12 opacity-0 pointer-events-none relative z-10 shadow-glow" style="animation: fadeIn 1s 5s forwards; pointer-events:auto;">CONTINUE</button>
+            </div>
+        </div>
+
+        <div id="page-31" class="screen">
+            <div class="gb-panel w-full max-w-4xl p-10 text-center bg-[#111827]/90 border-pokeYellow shadow-[0_0_20px_rgba(255,203,5,0.4)]">
+                <i class="fas fa-crown text-6xl text-pokeYellow mb-6 drop-shadow-[0_0_25px_rgba(255,203,5,0.8)]"></i>
+                <h3 class="font-retro text-3xl text-pokeYellow mb-4 drop-shadow-md">FINAL FORM UNLOCKED</h3>
+                <h2 class="font-main font-bold text-4xl text-white mb-8">You have a <span id="chat3-pokemon-name" class="text-pokeYellow uppercase"></span> now!</h2>
+                <div class="bg-gray-800 border-2 border-gray-600 p-6 rounded-xl inline-block mb-4 shadow-inner w-full max-w-2xl">
+                    <p class="font-main text-3xl text-gray-300 font-bold">How <span class="text-pokeYellow">is it moving</span>? Is it flying? Walking heavily?</p>
+                </div>
+                <div class="bg-blue-900/30 border-l-4 border-pokeBlue p-4 mb-8 text-left w-full max-w-2xl mx-auto rounded-r-lg shadow-md">
+                    <p class="font-retro text-xl text-blue-300 mb-1 uppercase tracking-widest"><i class="fas fa-comment-dots"></i> Speaking Starter</p>
+                    <p class="font-main text-3xl text-white italic">"It is moving very <span class="text-pokeYellow border-b-2 border-dashed border-pokeYellow">________</span>. It is <span class="text-pokeYellow border-b-2 border-dashed border-pokeYellow">________</span>ing."</p>
+                </div>
+                <div class="flex justify-center gap-4">
+                    <button onclick="prevPage()" class="btn-retro">BACK</button>
+                    <button onclick="nextPage()" class="btn-retro btn-primary">ENTER CAVE</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-32" class="screen">
+            <div class="w-full max-w-4xl flex flex-col items-center">
+                <i class="fas fa-rocket text-[8rem] text-red-600 mb-6 drop-shadow-[0_0_30px_rgba(238,21,21,0.6)] animate-pulse"></i>
+                <div class="gb-dialog w-full text-center mb-8 shadow-2xl !border-red-600">
+                    "Alert! Team Rocket is stealing Pokémon! A Grunt sent out Gengar!"
+                </div>
+                <div class="flex gap-4">
+                    <button onclick="prevPage()" class="btn-retro">BACK</button>
+                    <button onclick="enterBattle(4, '33')" class="btn-retro btn-primary !bg-red-800 !border-red-900 !text-3xl shadow-glow">STOP THEM!</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-33" class="screen w-full px-2">
+            <div class="battle-container" style="background-color: #4a5568; border-color: #111827;">
+                <div class="w-full h-[50%] relative">
+                    <div class="battle-hud enemy-hud">
+                        <h3 class="font-retro text-3xl leading-none m-0 uppercase text-gray-300">GENGAR <span class="text-xl text-gray-500">Lv45</span></h3>
+                        <div class="hp-bar-bg"><div id="b4-hp-enemy" class="hp-bar-fill"></div></div>
+                    </div>
+                    <img id="b4-sprite-enemy" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/94.png" class="battle-sprite sprite-enemy" style="filter: drop-shadow(0 0 20px purple);" alt="Enemy">
+                </div>
+                <div class="w-full h-[50%] relative">
+                    <div class="battle-hud player-hud">
+                        <h3 class="font-retro text-3xl leading-none m-0 uppercase text-pokeYellow" id="b4-name-player">STARTER <span class="text-xl text-gray-400">Lv45</span></h3>
+                        <div class="hp-bar-bg"><div id="b4-hp-player" class="hp-bar-fill"></div></div>
+                    </div>
+                    <img id="b4-sprite-player" src="" class="battle-sprite sprite-player" alt="Player">
+                </div>
+                <div class="battle-menu-area flex-col md:flex-row">
+                    <div id="b4-dialog" class="battle-msg">What will you do?</div>
+                    <div id="b4-main-menu" class="battle-opts">
+                        <div class="b-opt text-pokeYellow" onclick="showBattleSubmenu('b4', 'fight')">FIGHT</div>
+                        <div class="b-opt" onclick="showBattleMsg('b4', 'You have no items!')">BAG</div>
+                        <div class="b-opt" onclick="showBattleMsg('b4', 'No other Pokémon!')">POKÉMON</div>
+                        <div class="b-opt" onclick="showBattleMsg('b4', 'Can\'t run from Grunts!')">RUN</div>
+                    </div>
+                    <div id="b4-fight-menu" class="hidden absolute inset-0 bg-[#111827] border-t-[6px] border-gray-700 p-4 flex flex-col justify-center overflow-y-auto z-30">
+                        <p class="font-main font-bold text-2xl text-white mb-4">Choose the correct grammar to attack!</p>
+                        <button onclick="executeAttack('b4', false, 'page-34')" class="grammar-btn">A) Gengar are hiding in the dark.</button>
+                        <button onclick="executeAttack('b4', false, 'page-34')" class="grammar-btn border-l-4 border-l-pokeYellow">B) Gengar is hide in the dark.</button>
+                        <button onclick="executeAttack('b4', true, 'page-34')" class="grammar-btn border-l-4 border-l-pokeYellow">C) Gengar is hiding in the dark.</button>
+                        <button onclick="showBattleSubmenu('b4', 'main')" class="absolute top-2 right-4 font-retro text-2xl text-gray-500 hover:text-white">CANCEL</button>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-6 flex justify-center gap-4">
+                <button id="btn-b4-next" onclick="nextPage()" class="btn-retro btn-primary hidden-nav shadow-glow">NEXT <i class="fas fa-arrow-right ml-2"></i></button>
+            </div>
+        </div>
+
+        <div id="page-34" class="screen">
+            <div class="w-full max-w-4xl flex flex-col items-center bg-blue-950/60 p-12 rounded-3xl border-4 border-blue-700 shadow-[0_0_60px_rgba(59,130,246,0.6)] backdrop-blur-md">
+                <i class="fas fa-water text-[8rem] text-blue-400 mb-6 drop-shadow-[0_0_30px_#fff] animate-pulse"></i>
+                <div class="gb-dialog w-full text-center mb-8 shadow-2xl !border-blue-500">
+                    "A massive storm is brewing... The Legendary Lugia descends from the sky!"
+                </div>
+                <div class="flex gap-4">
+                    <button onclick="prevPage()" class="btn-retro !border-blue-700">BACK</button>
+                    <button onclick="enterBattle(5, '35')" class="btn-retro !bg-blue-700 !text-white !border-blue-500 !text-3xl hover:!bg-blue-600 shadow-[0_0_20px_rgba(59,130,246,0.8)]">FACE LUGIA</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-35" class="screen w-full px-2">
+            <div class="battle-container" style="background-color: #2b6cb0; border-color: #1e3a8a;">
+                <div class="w-full h-[50%] relative">
+                    <div class="battle-hud enemy-hud">
+                        <h3 class="font-retro text-3xl leading-none m-0 uppercase text-blue-200">LUGIA <span class="text-xl text-gray-400">Lv60</span></h3>
+                        <div class="hp-bar-bg"><div id="b5-hp-enemy" class="hp-bar-fill"></div></div>
+                    </div>
+                    <img id="b5-sprite-enemy" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/249.png" class="battle-sprite sprite-enemy" style="filter: drop-shadow(0 0 20px white);" alt="Enemy">
+                </div>
+                <div class="w-full h-[50%] relative">
+                    <div class="battle-hud player-hud">
+                        <h3 class="font-retro text-3xl leading-none m-0 uppercase text-pokeYellow" id="b5-name-player">STARTER <span class="text-xl text-gray-400">Lv60</span></h3>
+                        <div class="hp-bar-bg"><div id="b5-hp-player" class="hp-bar-fill"></div></div>
+                    </div>
+                    <img id="b5-sprite-player" src="" class="battle-sprite sprite-player" alt="Player">
+                </div>
+                <div class="battle-menu-area flex-col md:flex-row">
+                    <div id="b5-dialog" class="battle-msg">What will you do?</div>
+                    <div id="b5-main-menu" class="battle-opts">
+                        <div class="b-opt text-pokeYellow" onclick="showBattleSubmenu('b5', 'fight')">FIGHT</div>
+                        <div class="b-opt" onclick="showBattleMsg('b5', 'You have no items!')">BAG</div>
+                        <div class="b-opt" onclick="showBattleMsg('b5', 'No other Pokémon!')">POKÉMON</div>
+                        <div class="b-opt" onclick="showBattleMsg('b5', 'Can\'t run from Legendaries!')">RUN</div>
+                    </div>
+                    <div id="b5-fight-menu" class="hidden absolute inset-0 bg-[#111827] border-t-[6px] border-blue-800 p-4 flex flex-col justify-center overflow-y-auto z-30">
+                        <p class="font-main font-bold text-xl text-white mb-2">Click words in order: "Lugia is flying high."</p>
+                        <div id="b5-sentence" class="min-h-[50px] bg-gray-900 border-2 border-gray-600 rounded-lg mb-4 flex gap-2 font-main text-2xl text-pokeYellow font-bold items-center justify-center p-2 shadow-inner"></div>
+                        <div id="b5-words" class="flex flex-wrap justify-center gap-3">
+                            <button class="builder-word btn-retro !text-xl !p-2 !bg-gray-800 hover:!bg-gray-700" onclick="buildSentence(this, 'flying', 5)">flying</button>
+                            <button class="builder-word btn-retro !text-xl !p-2 !bg-gray-800 hover:!bg-gray-700" onclick="buildSentence(this, 'is', 5)">is</button>
+                            <button class="builder-word btn-retro !text-xl !p-2 !bg-gray-800 hover:!bg-gray-700" onclick="buildSentence(this, 'high.', 5)">high.</button>
+                            <button class="builder-word btn-retro !text-xl !p-2 !bg-gray-800 hover:!bg-gray-700" onclick="buildSentence(this, 'Lugia', 5)">Lugia</button>
+                        </div>
+                        <button onclick="resetSentence(5); showBattleSubmenu('b5', 'main')" class="absolute top-2 right-4 font-retro text-2xl text-gray-500 hover:text-white">CANCEL</button>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-6 flex justify-center gap-4">
+                <button id="btn-b5-next" onclick="nextPage()" class="btn-retro btn-primary hidden-nav shadow-glow">CATCH LUGIA <i class="fas fa-arrow-right ml-2"></i></button>
+            </div>
+        </div>
+
+        <div id="page-36" class="screen">
+            <div class="gb-panel w-full max-w-4xl p-10 text-center bg-[#111827]/90 border-purple-500 shadow-[0_0_30px_rgba(168,85,247,0.5)] relative">
+                <h3 class="font-retro text-3xl text-purple-400 mb-4 drop-shadow-md">CATCH THE LEGENDARY!</h3>
+                <h2 class="font-main font-bold text-4xl text-white mb-6">Lugia is weak! Build the sentence to throw the Master Ball!</h2>
+                
+                <div id="catch-lugia-sentence" class="min-h-[60px] bg-gray-900 border-2 border-gray-600 rounded-lg mb-6 flex gap-2 font-main text-3xl text-pokeYellow font-bold items-center justify-center p-4 shadow-inner"></div>
+                
+                <div id="catch-lugia-words" class="flex flex-wrap justify-center gap-3 mb-8">
+                    <button class="builder-word btn-retro !text-2xl !p-3 !bg-gray-800 hover:!bg-gray-700" onclick="buildCatchSentence(this, 'Lugia.')">Lugia.</button>
+                    <button class="builder-word btn-retro !text-2xl !p-3 !bg-gray-800 hover:!bg-gray-700" onclick="buildCatchSentence(this, 'am')">am</button>
+                    <button class="builder-word btn-retro !text-2xl !p-3 !bg-gray-800 hover:!bg-gray-700" onclick="buildCatchSentence(this, 'catching')">catching</button>
+                    <button class="builder-word btn-retro !text-2xl !p-3 !bg-gray-800 hover:!bg-gray-700" onclick="buildCatchSentence(this, 'I')">I</button>
+                </div>
+                
+                <div class="relative w-full h-64 bg-transparent flex justify-center items-center overflow-hidden hidden mb-8" id="lugia-catch-anim-area">
+                    <img id="wild-lugia-weak" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/249.png" class="w-48 h-48 object-contain filter drop-shadow-[0_10px_10px_rgba(0,0,0,0.8)] z-10 opacity-50" alt="Lugia">
+                    <img id="lugia-thrown-ball" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/master-ball.png" class="throw-ball" alt="Masterball">
+                </div>
+
+                <div class="flex justify-center gap-4">
+                    <button onclick="resetCatchSentence()" class="btn-retro">RESET</button>
+                    <button id="btn-lugia-next" onclick="nextPage()" class="btn-retro btn-primary hidden-nav shadow-glow">MEGA EVOLUTION <i class="fas fa-arrow-right ml-2"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-37" class="screen">
+            <div class="w-full max-w-4xl text-center bg-gray-900 p-12 border-4 border-purple-500 rounded-2xl shadow-[0_20px_60px_rgba(168,85,247,0.6)] relative overflow-hidden">
+                <div class="absolute inset-0 bg-purple-500/10" style="animation: pulseEvolve 1s infinite alternate;"></div>
+                <h2 class="font-retro text-5xl text-white mb-8 tracking-widest relative z-10 drop-shadow-[0_0_15px_rgba(255,255,255,0.6)]">WHAT IS HAPPENING?!</h2>
+                
+                <div class="relative w-80 h-80 mx-auto mb-8 z-10">
+                    <img id="evo3-img-base" src="" class="absolute inset-0 w-full h-full object-contain filter drop-shadow-[0_0_25px_rgba(255,255,255,0.8)]" style="animation: fadeOut 2s 1s forwards;" alt="Base">
+                    <img id="evo3-img-new" src="" class="absolute inset-0 w-full h-full object-contain opacity-0 filter drop-shadow-[0_0_40px_#A855F7]" style="animation: fadeIn 2s 3s forwards;" alt="Mega">
+                </div>
+                
+                <p id="evo3-text" class="font-main font-bold text-4xl text-white opacity-0 relative z-10" style="animation: fadeIn 1s 4s forwards;">You unlocked <span id="evo3-name2" class="text-purple-400 uppercase drop-shadow-[0_0_10px_#A855F7]">...</span>!</p>
+                
+                <button onclick="nextPage()" class="btn-retro btn-primary mt-12 opacity-0 pointer-events-none relative z-10 shadow-glow" style="animation: fadeIn 1s 5s forwards; pointer-events:auto;">TEAM SELECTION</button>
+            </div>
+        </div>
+
+        <div id="page-38" class="screen">
+            <div class="gb-panel w-full max-w-4xl p-10 text-center bg-[#111827]/90 border-pokeYellow">
+                <h2 class="font-retro text-5xl text-white mb-6 drop-shadow-md">POKÉMON LEAGUE</h2>
+                <h3 class="font-retro text-3xl text-pokeYellow mb-4">CHOOSE YOUR FIGHTER FOR THE FINALE!</h3>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8 mt-8">
+                    <div class="gb-panel p-6 cursor-pointer hover:border-pokeYellow transition-all bg-gray-800 border-2 border-gray-600 shadow-lg" onclick="selectActiveFighter(starterId, starterName)">
+                        <img id="team-starter-img" src="" class="w-48 h-48 object-contain mx-auto mb-4 filter drop-shadow-[0_10px_10px_rgba(0,0,0,0.6)]">
+                        <h3 id="team-starter-name" class="font-retro text-4xl text-white uppercase tracking-widest">STARTER</h3>
+                    </div>
+                    <div id="team-lugia-card" class="gb-panel p-6 cursor-pointer hover:border-pokeYellow transition-all bg-gray-800 border-2 border-gray-600 shadow-lg hidden" onclick="selectActiveFighter(249, 'Lugia')">
+                        <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/249.png" class="w-48 h-48 object-contain mx-auto mb-4 filter drop-shadow-[0_10px_10px_rgba(0,0,0,0.6)]">
+                        <h3 class="font-retro text-4xl text-white uppercase tracking-widest">LUGIA</h3>
+                    </div>
+                </div>
+                
+                <button id="btn-enter-league" onclick="nextPage()" class="btn-retro btn-primary hidden-nav shadow-glow !text-3xl !py-4 !px-8">ENTER ELITE 4</button>
+            </div>
+        </div>
+
+        <div id="page-39" class="screen">
+            <div class="w-full max-w-4xl flex flex-col items-center">
+                <i class="fas fa-dragon text-[8rem] text-orange-500 mb-6 drop-shadow-[0_0_30px_rgba(255,165,0,0.6)] animate-pulse"></i>
+                <div class="gb-dialog w-full text-center mb-8 shadow-2xl">
+                    "You reached the Pokémon League! Elite 4 Lance challenges you with Dragonite!"
+                </div>
+                <div class="flex gap-4">
+                    <button onclick="prevPage()" class="btn-retro">BACK</button>
+                    <button onclick="enterBattle(6, '40')" class="btn-retro btn-primary !text-3xl shadow-glow">ELITE 4 BATTLE</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-40" class="screen w-full px-2">
+            <div class="battle-container" style="background-color: #7c2d12; border-color: #451a03;">
+                <div class="w-full h-[50%] relative">
+                    <div class="battle-hud enemy-hud">
+                        <h3 class="font-retro text-3xl leading-none m-0 uppercase text-orange-300">DRAGONITE <span class="text-xl text-gray-400">Lv80</span></h3>
+                        <div class="hp-bar-bg"><div id="b6-hp-enemy" class="hp-bar-fill"></div></div>
+                    </div>
+                    <img id="b6-sprite-enemy" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/149.png" class="battle-sprite sprite-enemy" alt="Enemy">
+                </div>
+                <div class="w-full h-[50%] relative">
+                    <div class="battle-hud player-hud">
+                        <h3 class="font-retro text-3xl leading-none m-0 uppercase text-pokeYellow" id="b6-name-player">FIGHTER <span class="text-xl text-gray-400">Lv80</span></h3>
+                        <div class="hp-bar-bg"><div id="b6-hp-player" class="hp-bar-fill"></div></div>
+                    </div>
+                    <img id="b6-sprite-player" src="" class="battle-sprite sprite-player" alt="Player">
+                </div>
+                <div class="battle-menu-area flex-col md:flex-row">
+                    <div id="b6-dialog" class="battle-msg">What will you do?</div>
+                    <div id="b6-main-menu" class="battle-opts">
+                        <div class="b-opt text-pokeYellow" onclick="showBattleSubmenu('b6', 'fight')">FIGHT</div>
+                        <div class="b-opt" onclick="showBattleMsg('b6', 'You have no items!')">BAG</div>
+                        <div class="b-opt" onclick="showBattleMsg('b6', 'No other Pokémon!')">POKÉMON</div>
+                        <div class="b-opt" onclick="showBattleMsg('b6', 'Can\'t run from the Elite 4!')">RUN</div>
+                    </div>
+                    <div id="b6-fight-menu" class="hidden absolute inset-0 bg-[#111827] border-t-[6px] border-gray-700 p-4 flex flex-col justify-center items-center z-30">
+                        <p class="font-main font-bold text-2xl text-white mb-4">Click the wrong grammar to attack! (Look carefully!)</p>
+                        <p class="font-main text-3xl text-white bg-gray-800 p-6 rounded-xl border-2 border-gray-600 shadow-inner">
+                            "Dragonite <span class="mistake-word font-bold cursor-pointer transition-colors" onclick="checkMistake(this, true, 'b6')" data-fix="is">are</span> attacking. It <span class="mistake-word font-bold cursor-pointer transition-colors" onclick="checkMistake(this, false, 'b6')">is</span> flying so fast!"
+                        </p>
+                        <button onclick="showBattleSubmenu('b6', 'main')" class="absolute top-2 right-4 font-retro text-2xl text-gray-500 hover:text-white">CANCEL</button>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-6 flex justify-center gap-4">
+                <button id="btn-b6-next" onclick="nextPage()" class="btn-retro btn-primary hidden-nav shadow-glow">FINAL BOSS <i class="fas fa-arrow-right ml-2"></i></button>
+            </div>
+        </div>
+
+        <div id="page-41" class="screen">
+            <div class="w-full max-w-4xl flex flex-col items-center bg-green-950/60 p-12 rounded-3xl border-4 border-green-700 shadow-[0_0_60px_rgba(16,185,129,0.6)] backdrop-blur-md">
+                <i class="fas fa-meteor text-[8rem] text-green-400 mb-6 drop-shadow-[0_0_30px_#fff] animate-pulse"></i>
+                <div class="gb-dialog w-full text-center mb-8 shadow-2xl !border-green-500">
+                    "The Champion's ultimate Pokémon! Rayquaza descends from the ozone layer!"
+                </div>
+                <div class="flex gap-4">
+                    <button onclick="prevPage()" class="btn-retro !border-green-700">BACK</button>
+                    <button onclick="enterBattle(7, '42')" class="btn-retro !bg-green-700 !text-white !border-green-500 !text-3xl hover:!bg-green-600 shadow-[0_0_20px_rgba(16,185,129,0.8)]">CHAMPION BATTLE</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-42" class="screen w-full px-2">
+            <div class="battle-container" style="background-color: #064e3b; border-color: #059669; box-shadow: 0 0 50px rgba(5, 150, 105, 0.8);">
+                <div class="w-full h-[50%] relative">
+                    <div class="battle-hud enemy-hud !bg-gray-900 !border-green-600">
+                        <h3 class="font-retro text-3xl leading-none m-0 uppercase text-green-300">RAYQUAZA <span class="text-xl text-gray-500">Lv100</span></h3>
+                        <div class="hp-bar-bg !border-green-900"><div id="b7-hp-enemy" class="hp-bar-fill !bg-green-500"></div></div>
+                    </div>
+                    <img id="b7-sprite-enemy" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/384.png" class="battle-sprite sprite-enemy" style="filter: drop-shadow(0 0 30px rgba(16,185,129,0.8));" alt="Enemy">
+                </div>
+                <div class="w-full h-[50%] relative">
+                    <div class="battle-hud player-hud !bg-gray-900 !border-green-600">
+                        <h3 class="font-retro text-3xl leading-none m-0 uppercase text-pokeYellow" id="b7-name-player">FIGHTER <span class="text-xl text-gray-500">Lv100</span></h3>
+                        <div class="hp-bar-bg !border-green-900"><div id="b7-hp-player" class="hp-bar-fill"></div></div>
+                    </div>
+                    <img id="b7-sprite-player" src="" class="battle-sprite sprite-player" style="filter: drop-shadow(0 0 25px #FFCB05) drop-shadow(0 15px 10px rgba(0,0,0,0.8));" alt="Player">
+                </div>
+                <div class="battle-menu-area flex-col md:flex-row !bg-gray-900" style="border-top-color: #059669;">
+                    <div id="b7-dialog" class="battle-msg !border-r-green-800">What will you do?</div>
+                    <div id="b7-main-menu" class="battle-opts !bg-gray-800">
+                        <div class="b-opt text-green-400 font-bold" onclick="showBattleSubmenu('b7', 'fight')">FIGHT</div>
+                        <div class="b-opt" onclick="showBattleMsg('b7', 'Items won\'t work here!')">BAG</div>
+                        <div class="b-opt" onclick="showBattleMsg('b7', 'Only you can do this!')">POKÉMON</div>
+                        <div class="b-opt" onclick="showBattleMsg('b7', 'You cannot run!')">RUN</div>
+                    </div>
+                    <div id="b7-fight-menu" class="hidden absolute inset-0 bg-[#0f172a] border-t-[6px] border-green-600 p-4 flex flex-col justify-center overflow-y-auto z-30">
+                        <p class="font-main font-bold text-2xl text-green-200 mb-4">Rayquaza is using Hyper Beam! What is your Pokémon doing?</p>
+                        <button onclick="executeAttack('b7', false, 'page-43')" class="grammar-btn !border-l-green-500">A) My Pokémon are dodge the attack!</button>
+                        <button onclick="executeAttack('b7', true, 'page-43')" class="grammar-btn !border-l-green-500">B) My Pokémon is dodging the attack!</button>
+                        <button onclick="executeAttack('b7', false, 'page-43')" class="grammar-btn !border-l-green-500">C) My Pokémon am dodging the attack!</button>
+                        <button onclick="showBattleSubmenu('b7', 'main')" class="absolute top-2 right-4 font-retro text-2xl text-gray-500 hover:text-white">CANCEL</button>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-6 flex justify-center gap-4">
+                <button id="btn-b7-next" onclick="nextPage()" class="btn-retro btn-primary hidden-nav shadow-glow">FINISH <i class="fas fa-flag-checkered ml-2"></i></button>
+            </div>
+        </div>
+
+        <div id="page-43" class="screen">
+            <div class="w-full max-w-5xl text-center flex flex-col items-center">
+                <i class="fas fa-certificate text-[8rem] text-pokeYellow mb-6 drop-shadow-[0_0_40px_rgba(255,203,5,0.8)] animate-pulse"></i>
+                <h1 class="font-retro text-[6rem] md:text-[8rem] text-white leading-none tracking-widest drop-shadow-[0_10px_20px_rgba(0,0,0,0.8)] mb-6" style="-webkit-text-stroke: 2px #3B4CCA;">HALL OF FAME</h1>
+                
+                <div class="gb-panel w-full max-w-3xl p-12 mb-10 border-pokeYellow bg-[#0f172a]/80 shadow-[0_0_50px_rgba(255,203,5,0.3)] backdrop-blur-xl">
+                    <h2 id="final-player-name" class="font-retro text-5xl md:text-6xl text-pokeYellow mb-8 uppercase drop-shadow-md">TRAINER</h2>
+                    <p class="font-main text-2xl text-gray-400 font-bold mb-4 uppercase tracking-widest border-b-2 border-gray-700 pb-2">FINAL SCORE</p>
+                    <p id="final-score-display" class="font-retro text-[7rem] md:text-[9rem] text-white leading-none drop-shadow-[0_0_20px_rgba(255,255,255,0.8)] mt-4">0</p>
+                </div>
+
+                <button onclick="location.reload()" class="btn-retro !text-3xl !py-4 !px-10 bg-gray-800 hover:bg-gray-700"><i class="fas fa-redo"></i> PLAY AGAIN</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- GLOBAL VARIABLES ---
+        let currentPage = 1;
+        const totalPages = 43; 
+        let playerName = "ASH";
+        let exp = 0;
+        let hp = 3;
+        let badges = 0;
+        let isAnimating = false;
+        
+        let starterName = "";
+        let starterId = 25;
+
+        // Batalhas Finais: Team Building
+        let hasLugia = false;
+        let activePokemonId = 25;
+        let activePokemonName = "";
+        
+        // Data Dictionaries (Added Stage 3/Mega Evolution IDs)
+        const pokemonEvolutions = {
+            'Bulbasaur': { name1: 'Ivysaur', id1: 2, name2: 'Venusaur', id2: 3, name3: 'Mega Venusaur', id3: 10051 },
+            'Charmander': { name1: 'Charmeleon', id1: 5, name2: 'Charizard', id2: 6, name3: 'Mega Charizard X', id3: 10034 },
+            'Squirtle': { name1: 'Wartortle', id1: 8, name2: 'Blastoise', id2: 9, name3: 'Mega Blastoise', id3: 10036 },
+            'Pikachu': { name1: 'Raichu', id1: 26, name2: 'Alolan Raichu', id2: 10100, name3: 'Gigantamax Pikachu', id3: 10199 }
+        };
+        
+        let unlockedDex = [];
+
+        // --- FULLSCREEN TOGGLE ---
+        function toggleFullScreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => console.log(err));
+                const icon = document.getElementById('fs-icon');
+                if(icon) icon.classList.replace('fa-expand', 'fa-compress');
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                    const icon = document.getElementById('fs-icon');
+                    if(icon) icon.classList.replace('fa-compress', 'fa-expand');
+                }
+            }
+        }
+
+        // --- NAVIGATION ---
+        function updateScreen() {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            const s = document.getElementById('page-' + currentPage);
+            if(s) s.classList.add('active');
+            document.getElementById('screen-container').scrollTop = 0;
+            
+            // Triggers de Evolução e Textos dinâmicos
+            if (currentPage === 22) triggerEvolution(1); // Evo 1 (was 21)
+            if (currentPage === 30) triggerEvolution(2); // Evo 2 (was 29)
+            if (currentPage === 37) triggerEvolution(3); // Evo 3 (Mega Evolution!)
+            
+            if (currentPage === 31) { 
+                document.getElementById('chat3-pokemon-name').innerText = starterName;
+            }
+
+            if (currentPage === 38) { 
+                // Tela de Seleção de Equipe (Team Builder)
+                document.getElementById('team-starter-img').src = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${starterId}.png`;
+                document.getElementById('team-starter-name').innerText = starterName;
+                if (hasLugia) {
+                    document.getElementById('team-lugia-card').classList.remove('hidden');
+                }
+            }
+            
+            if (currentPage === 43) { // Hall of Fame
+                document.getElementById('final-player-name').innerText = `TRAINER ${playerName}`;
+                document.getElementById('final-score-display').innerText = exp;
+            }
+        }
+
+        function nextPage() {
+            if (currentPage < totalPages && !isAnimating) {
+                currentPage++;
+                updateScreen();
+            }
+        }
+
+        function prevPage() {
+            if (currentPage > 1 && !isAnimating) {
+                currentPage--;
+                updateScreen();
+            }
+        }
+
+        // --- HUD / CORE SYSTEMS ---
+        function addExp(amount) {
+            exp += amount;
+            const expEl = document.getElementById('hud-exp');
+            expEl.innerText = `${exp} EXP`;
+            expEl.parentElement.classList.add('scale-110', 'bg-pokeBlue');
+            setTimeout(() => expEl.parentElement.classList.remove('scale-110', 'bg-pokeBlue'), 200);
+        }
+
+        function damagePlayer() {
+            if (hp > 0) {
+                const heart = document.getElementById(`hp-${hp}`);
+                if(heart) heart.classList.add('fainted');
+                hp--;
+                document.body.classList.add('anim-shake');
+                setTimeout(() => document.body.classList.remove('anim-shake'), 400);
+            }
+        }
+
+        function confirmName() {
+            const input = document.getElementById('player-name-input').value.trim();
+            if (input) playerName = input;
+            document.getElementById('hud-player-name').innerText = playerName;
+            addExp(10);
+            nextPage();
+        }
+
+        // --- POKÉDEX ---
+        function addToPokedex(id, name) {
+            if(!unlockedDex.includes(id)) {
+                unlockedDex.push(id);
+                const grid = document.getElementById('pokedex-grid');
+                if(unlockedDex.length === 1) grid.innerHTML = ''; 
+                
+                const card = document.createElement('div');
+                card.className = 'bg-gray-800 border-2 border-gray-600 rounded-xl p-4 text-center flex flex-col items-center shadow-inner text-white';
+                card.innerHTML = `
+                    <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png" class="w-24 h-24 filter drop-shadow-[0_5px_5px_rgba(0,0,0,0.8)]" alt="${name}">
+                    <span class="font-retro text-2xl uppercase mt-2 tracking-widest">${name}</span>
+                `;
+                grid.appendChild(card);
+            }
+        }
+
+        // --- STARTER SELECTION ---
+        function selectStarter(name, id) {
+            starterName = name;
+            starterId = id;
+            activePokemonId = id;
+            activePokemonName = name;
+            
+            document.querySelectorAll('.starter-card').forEach(c => c.classList.remove('selected'));
+            event.currentTarget.classList.add('selected');
+            
+            const icon = document.getElementById('hud-starter-icon');
+            icon.src = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
+            icon.classList.remove('hidden');
+            document.getElementById('hud-user-icon').classList.add('hidden');
+            
+            document.getElementById('btn-confirm-starter').classList.remove('hidden-nav');
+        }
+
+        function confirmStarter() {
+            addToPokedex(starterId, starterName);
+            addExp(50);
+            nextPage();
+        }
+
+        // --- VOCAB ---
+        let vocabCount = 0;
+        function revealVocab(el, word, desc) {
+            if (el.classList.contains('revealed')) return;
+            el.classList.add('revealed', 'bg-gray-700', 'border-pokeBlue');
+            el.querySelector('h3').innerText = word;
+            el.querySelector('h3').classList.replace('text-gray-400', 'text-pokeYellow');
+            const hidden = el.querySelector('.vocab-hidden');
+            hidden.innerText = `"${desc}"`;
+            hidden.classList.remove('hidden');
+            
+            addExp(10);
+            vocabCount++;
+            if (vocabCount >= 4) document.getElementById('btn-vocab-next').classList.remove('hidden-nav');
+        }
+
+        // --- MINIGAME: CATCHING ---
+        function throwPokeball(pokeName, pokeId) {
+            if (isAnimating) return;
+            isAnimating = true;
+            
+            document.getElementById('btn-throw').classList.add('hidden');
+            const ball = document.getElementById('thrown-ball');
+            const pidgey = document.getElementById('wild-pidgey-weak');
+            const dialog = document.getElementById('catch-dialog');
+            
+            ball.classList.add('anim-throw');
+            
+            setTimeout(() => {
+                pidgey.style.display = 'none'; 
+                ball.style.animation = 'none';
+                ball.style.transform = 'translate(-50%, -150px) scale(1.5)';
+                ball.classList.add('anim-shake'); 
+                
+                setTimeout(() => {
+                    ball.classList.remove('anim-shake');
+                    void ball.offsetWidth; 
+                    ball.classList.add('anim-shake'); 
+                    
+                    setTimeout(() => {
+                        ball.classList.remove('anim-shake');
+                        dialog.innerText = `Gotcha! ${pokeName} was caught!`;
+                        addToPokedex(pokeId, pokeName);
+                        addExp(50);
+                        document.getElementById('btn-catch-next').classList.remove('hidden');
+                        isAnimating = false;
+                    }, 800);
+                }, 800);
+            }, 1500); 
+        }
+
+        // --- CATCH LUGIA (SENTENCE BUILDER MESTRE) ---
+        const catchLugiaTarget = ["I", "am", "catching", "Lugia."];
+        let catchLugiaCurrent = [];
+
+        function buildCatchSentence(btn, word) {
+            if(btn.classList.contains('opacity-0')) return;
+            btn.classList.add('opacity-0', 'pointer-events-none');
+            
+            const container = document.getElementById('catch-lugia-sentence');
+            const span = document.createElement('span');
+            span.innerText = word;
+            container.appendChild(span);
+            catchLugiaCurrent.push(word);
+
+            let valid = true;
+            for(let i=0; i<catchLugiaCurrent.length; i++) {
+                if(catchLugiaCurrent[i] !== catchLugiaTarget[i]) valid = false;
+            }
+
+            if(!valid) {
+                isAnimating = true;
+                container.classList.replace('text-pokeYellow', 'text-pokeRed');
+                setTimeout(() => {
+                    resetCatchSentence();
+                    isAnimating = false;
+                    damagePlayer();
+                }, 500);
+            } else if (catchLugiaCurrent.length === catchLugiaTarget.length) {
+                container.classList.replace('text-pokeYellow', 'text-green-400');
+                
+                document.getElementById('catch-lugia-words').classList.add('hidden');
+                const animArea = document.getElementById('lugia-catch-anim-area');
+                animArea.classList.remove('hidden');
+                
+                const ball = document.getElementById('lugia-thrown-ball');
+                const lugia = document.getElementById('wild-lugia-weak');
+                ball.classList.add('anim-throw');
+                
+                setTimeout(() => {
+                    lugia.style.display = 'none';
+                    ball.style.animation = 'none';
+                    ball.style.transform = 'translate(-50%, -150px) scale(1.5)';
+                    ball.classList.add('anim-shake');
+                    setTimeout(() => {
+                        ball.classList.remove('anim-shake');
+                        void ball.offsetWidth;
+                        ball.classList.add('anim-shake');
+                        setTimeout(() => {
+                            hasLugia = true; // Permite usar Lugia na Elite 4
+                            addToPokedex(249, 'Lugia');
+                            addExp(200);
+                            document.getElementById('btn-lugia-next').classList.remove('hidden-nav');
+                        }, 800);
+                    }, 800);
+                }, 1500);
+            }
+        }
+
+        function resetCatchSentence() {
+            document.getElementById('catch-lugia-sentence').innerHTML = '';
+            document.getElementById('catch-lugia-sentence').classList.remove('text-pokeRed', 'text-green-400');
+            document.getElementById('catch-lugia-sentence').classList.add('text-pokeYellow');
+            catchLugiaCurrent = [];
+            document.querySelectorAll('#catch-lugia-words .builder-word').forEach(b => b.classList.remove('opacity-0', 'pointer-events-none'));
+        }
+
+        // --- TEAM BUILDER (SELECIONA LUTADOR FINAL) ---
+        function selectActiveFighter(id, name) {
+            activePokemonId = id;
+            activePokemonName = name;
+            
+            // Remove selection visual from all
+            document.getElementById('team-starter-img').parentElement.classList.remove('border-pokeYellow', 'shadow-[0_0_20px_rgba(255,203,5,0.4)]');
+            document.getElementById('team-lugia-card').classList.remove('border-pokeYellow', 'shadow-[0_0_20px_rgba(255,203,5,0.4)]');
+            
+            event.currentTarget.classList.add('border-pokeYellow', 'shadow-[0_0_20px_rgba(255,203,5,0.4)]');
+            document.getElementById('btn-enter-league').classList.remove('hidden-nav');
+        }
+
+        // --- BADGE SYSTEM ---
+        function awardBadge() {
+            if(badges < 6) {
+                badges++;
+                const b = document.getElementById(`badge-${badges}`);
+                if(b) {
+                    b.classList.replace('text-gray-600', 'text-pokeYellow');
+                    b.classList.add('drop-shadow-[0_0_15px_#FFCB05]', 'animate-bounce');
+                    setTimeout(() => b.classList.remove('animate-bounce'), 2000);
+                }
+            }
+        }
+
+        // --- BATTLE SYSTEM ---
+        function enterBattle(battleNum, pageId) {
+            const playerSprite = document.getElementById(`b${battleNum}-sprite-player`);
+            
+            // Batalhas 6 e 7 (Elite 4 e Champion) usam a variável activePokemonId/Name, permitindo usar o Lugia se o jogador quiser.
+            let renderId = activePokemonId;
+            let renderName = activePokemonName;
+
+            playerSprite.src = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/back/${renderId}.png`;
+            
+            const levels = {1: 5, 2: 16, 3: 30, 4: 45, 5: 60, 6: 80, 7: 100};
+            document.getElementById(`b${battleNum}-name-player`).innerHTML = `${renderName} <span class="text-xl text-gray-500">Lv${levels[battleNum]}</span>`;
+            
+            if(battleNum >= 5) { // Lendários e Boss
+                playerSprite.style.transform = "scale(1.3)"; 
+                playerSprite.style.bottom = "calc(max(30%, 160px) + 20px)";
+                playerSprite.style.filter = "drop-shadow(0 0 30px #FFCB05) drop-shadow(0 15px 10px rgba(0,0,0,0.8)) saturate(1.5)";
+            } else {
+                playerSprite.style.transform = "scale(1)"; 
+            }
+
+            if(battleNum===1) addToPokedex(16, 'Pidgey');
+            if(battleNum===2) addToPokedex(133, 'Eevee');
+            if(battleNum===3) addToPokedex(121, 'Starmie');
+            if(battleNum===4) addToPokedex(94, 'Gengar');
+            if(battleNum===5) addToPokedex(249, 'Lugia');
+            if(battleNum===6) addToPokedex(149, 'Dragonite');
+            if(battleNum===7) addToPokedex(384, 'Rayquaza');
+
+            document.getElementById(`b${battleNum}-hp-enemy`).style.width = '100%';
+            if(battleNum <= 3) document.getElementById(`b${battleNum}-hp-enemy`).style.backgroundColor = '#10b981';
+            else if(battleNum===4 || battleNum===5) document.getElementById(`b${battleNum}-hp-enemy`).style.backgroundColor = '#a855f7';
+            else document.getElementById(`b${battleNum}-hp-enemy`).style.backgroundColor = '#f59e0b'; // Orange/Red for final bosses
+            
+            document.getElementById(`b${battleNum}-hp-player`).style.width = '100%';
+            document.getElementById(`b${battleNum}-hp-player`).style.backgroundColor = '#10b981';
+            
+            currentPage = parseInt(pageId);
+            updateScreen();
+        }
+
+        function showBattleSubmenu(bId, type) {
+            document.getElementById(`${bId}-main-menu`).classList.add('hidden');
+            document.getElementById(`${bId}-fight-menu`).classList.add('hidden');
+            if (type === 'main') {
+                document.getElementById(`${bId}-main-menu`).classList.remove('hidden');
+                document.getElementById(`${bId}-dialog`).innerText = `What will ${activePokemonName} do?`;
+            } else {
+                document.getElementById(`${bId}-fight-menu`).classList.remove('hidden');
+            }
+        }
+
+        function showBattleMsg(bId, msg) {
+            document.getElementById(`${bId}-dialog`).innerText = msg;
+        }
+
+        function executeAttack(bId, isCorrect, nextBtnIdToUnlock) {
+            if (isAnimating) return;
+            isAnimating = true;
+            
+            document.getElementById(`${bId}-fight-menu`).classList.add('hidden');
+            
+            const playerSprite = document.getElementById(`${bId}-sprite-player`);
+            const enemySprite = document.getElementById(`${bId}-sprite-enemy`);
+            const enemyHp = document.getElementById(`${bId}-hp-enemy`);
+            const playerHp = document.getElementById(`${bId}-hp-player`);
+            const dialog = document.getElementById(`${bId}-dialog`);
+
+            if (isCorrect) {
+                dialog.innerText = `${activePokemonName} used the correct grammar!`;
+                playerSprite.classList.add('anim-tackle');
+                
+                setTimeout(() => {
+                    enemySprite.classList.add('anim-flash');
+                    enemyHp.style.width = '0%';
+                    enemyHp.style.backgroundColor = '#ef4444';
+                    
+                    setTimeout(() => {
+                        enemySprite.style.opacity = '0';
+                        
+                        // TEXTOS PERSONALIZADOS DE VITÓRIA POR BATALHA
+                        if (bId === 'b1') {
+                            dialog.innerHTML = `<span class="text-pokeYellow">Enemy is weak! Catch it!</span>`;
+                        } else if (bId === 'b2') {
+                            dialog.innerHTML = `<span class="text-pokeYellow">Rival defeated! +150 XP</span>`;
+                        } else if (bId === 'b3') {
+                            dialog.innerHTML = `<span class="text-pokeYellow">Gym Leader defeated! GYM BADGE earned!</span>`;
+                            awardBadge();
+                        } else if (bId === 'b4') {
+                            dialog.innerHTML = `<span class="text-pokeYellow">Team Rocket defeated! The academy is safe!</span>`;
+                        } else if (bId === 'b5') {
+                            dialog.innerHTML = `<span class="text-pokeYellow">Lugia calmed down! STORM BADGE earned!</span>`;
+                            awardBadge();
+                        } else if (bId === 'b6') {
+                            dialog.innerHTML = `<span class="text-pokeYellow">Elite 4 defeated! DRAGON BADGE earned!</span>`;
+                            awardBadge();
+                        } else if (bId === 'b7') {
+                            dialog.innerHTML = `<span class="text-pokeYellow">Rayquaza defeated! CHAMPION BADGE earned!</span>`;
+                            awardBadge();
+                        }
+
+                        addExp(150);
+                        document.getElementById(`btn-${bId}-next`).classList.remove('hidden-nav');
+                        isAnimating = false;
+                    }, 1000);
+                }, 300);
+            } else {
+                dialog.innerText = "Grammar error! Enemy attacks!";
+                enemySprite.classList.add('anim-tackle-enemy');
+                
+                setTimeout(() => {
+                    playerSprite.classList.add('anim-flash');
+                    playerHp.style.width = '20%';
+                    playerHp.style.backgroundColor = '#ef4444';
+                    damagePlayer();
+                    
+                    setTimeout(() => {
+                        enemySprite.classList.remove('anim-tackle-enemy');
+                        playerSprite.classList.remove('anim-flash');
+                        dialog.innerText = "Ouch! Try again!";
+                        setTimeout(() => {
+                            showBattleSubmenu(bId, 'main');
+                            isAnimating = false;
+                        }, 1500);
+                    }, 1000);
+                }, 300);
+            }
+        }
+
+        // --- SENTENCE BUILDER (Battle 2 & Battle 5) ---
+        const sBuilderTargets = {
+            2: ["Eevee", "is", "running", "fast."],
+            5: ["Lugia", "is", "flying", "high."]
+        };
+        let sBuilderCurrent = { 2: [], 5: [] };
+        
+        function buildSentence(btn, word, bIndex) {
+            if(btn.classList.contains('opacity-0')) return;
+            btn.classList.add('opacity-0', 'pointer-events-none');
+            
+            const container = document.getElementById(`b${bIndex}-sentence`);
+            const span = document.createElement('span');
+            span.innerText = word;
+            container.appendChild(span);
+            sBuilderCurrent[bIndex].push(word);
+
+            let valid = true;
+            for(let i=0; i<sBuilderCurrent[bIndex].length; i++) {
+                if(sBuilderCurrent[bIndex][i] !== sBuilderTargets[bIndex][i]) valid = false;
+            }
+
+            if(!valid) {
+                isAnimating = true;
+                container.classList.replace('text-pokeYellow', 'text-pokeRed');
+                setTimeout(() => {
+                    resetSentence(bIndex);
+                    isAnimating = false;
+                    executeAttack(`b${bIndex}`, false, '');
+                }, 500);
+            } else if (sBuilderCurrent[bIndex].length === sBuilderTargets[bIndex].length) {
+                container.classList.replace('text-pokeYellow', 'text-green-400');
+                executeAttack(`b${bIndex}`, true, '');
+            }
+        }
+
+        function resetSentence(bIndex) {
+            document.getElementById(`b${bIndex}-sentence`).innerHTML = '';
+            document.getElementById(`b${bIndex}-sentence`).classList.remove('text-pokeRed', 'text-green-400');
+            document.getElementById(`b${bIndex}-sentence`).classList.add('text-pokeYellow');
+            sBuilderCurrent[bIndex] = [];
+            document.querySelectorAll(`#b${bIndex}-words .builder-word`).forEach(b => b.classList.remove('opacity-0', 'pointer-events-none'));
+        }
+
+        // --- MISTAKE FINDER (Battle 3 & Battle 6) ---
+        function checkMistake(el, isMistake, bId) {
+            if(el.classList.contains('text-green-400')) return;
+            if(isMistake) {
+                el.innerText = el.getAttribute('data-fix');
+                el.classList.replace('text-white', 'text-green-400');
+                el.classList.replace('border-gray-400', 'border-green-400');
+                executeAttack(bId, true, '');
+            } else {
+                el.classList.add('anim-shake', 'text-pokeRed', 'border-pokeRed');
+                setTimeout(() => el.classList.remove('anim-shake', 'text-pokeRed', 'border-pokeRed'), 500);
+                executeAttack(bId, false, '');
+            }
+        }
+
+        // --- EVOLUTION ---
+        function triggerEvolution(stageLevel) {
+            let baseKey = Object.keys(pokemonEvolutions).find(k => k === starterName || pokemonEvolutions[k].name1 === starterName || pokemonEvolutions[k].name2 === starterName);
+            if(!baseKey) { nextPage(); return; } 
+            
+            let oldId = starterId;
+            let oldName = starterName;
+            
+            let newId = stageLevel === 1 ? pokemonEvolutions[baseKey].id1 : (stageLevel === 2 ? pokemonEvolutions[baseKey].id2 : pokemonEvolutions[baseKey].id3);
+            let newName = stageLevel === 1 ? pokemonEvolutions[baseKey].name1 : (stageLevel === 2 ? pokemonEvolutions[baseKey].name2 : pokemonEvolutions[baseKey].name3);
+
+            const eContainer = document.getElementById(`page-${currentPage}`);
+            if (!eContainer) return;
+
+            const imgBase = eContainer.querySelector('img[id$="-base"]');
+            const imgNew = eContainer.querySelector('img[id$="-new"]');
+            
+            const name1Span = eContainer.querySelector('span[id$="-name1"]');
+            const name2Span = eContainer.querySelector('span[id$="-name2"]');
+
+            if (name1Span) name1Span.innerText = oldName.toUpperCase();
+            if (name2Span) name2Span.innerText = newName.toUpperCase();
+            
+            if (imgBase) imgBase.src = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${oldId}.png`;
+            if (imgNew) imgNew.src = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${newId}.png`;
+
+            starterId = newId;
+            starterName = newName;
+            
+            // Garantir que a variável ativa de combate seja o starter (a menos que seja trocado no painel P38)
+            activePokemonId = newId;
+            activePokemonName = newName;
+
+            document.getElementById('hud-starter-icon').src = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${newId}.png`;
+            addToPokedex(newId, newName);
+            addExp(150);
+        }
+
+        // --- TEACHER TIMER ---
+        let timerInt;
+        let seconds = 0;
+        function startTimer() {
+            if(timerInt) clearInterval(timerInt);
+            timerInt = setInterval(() => {
+                seconds++;
+                const m = String(Math.floor(seconds/60)).padStart(2,'0');
+                const s = String(seconds%60).padStart(2,'0');
+                document.getElementById('timer-display').innerText = `${m}:${s}`;
+            }, 1000);
+        }
+        function stopTimer() { clearInterval(timerInt); }
+        function resetTimer() { clearInterval(timerInt); seconds=0; document.getElementById('timer-display').innerText="00:00"; }
+    </script>
+</body>
+</html>
